@@ -54,7 +54,7 @@
   .topbar h1 { font-size: 16px; line-height: 24px; font-weight: 700; }
   .topbar .btns { display: flex; gap: 6px; }
   /* prototype only: switches between the two editor proposals (separate files) */
-  .version-switch { margin: 0 16px 0 auto; display: flex; height: 36px; padding: 4px; border-radius: 8px; background: var(--bg-03); }
+  .version-switch { margin: 0 16px 0 0; display: flex; height: 36px; padding: 4px; border-radius: 8px; background: var(--bg-03); }
   .version-switch a { display: flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 6px; color: var(--text-quaternary); text-decoration: none; white-space: nowrap; }
   .version-switch a[aria-current="page"] { background: var(--bg-01); color: var(--text-primary); font-weight: 500; box-shadow: 0 1px .5px #414e6114, 0 2px 4px #414e6129; }
   .version-switch a:focus-visible { outline: 2px solid #2f6fed; outline-offset: 1px; }
@@ -416,12 +416,75 @@
   .sfm-menu .d2 { padding: 10px 0; text-transform: uppercase; }
   .sfm-util { padding: 48px 16px 16px; }
   .sfm-util div { padding: 10px 0; color: var(--header-fg-secondary); text-transform: uppercase; }
+
+  /* prototype only: which storefront header design the preview shows */
+  .set-switch { margin: 0 12px 0 auto; display: flex; align-items: center; gap: 8px; }
+  .set-switch > span { color: var(--text-quaternary); white-space: nowrap; }
+  .set-switch .seg { display: flex; height: 36px; padding: 4px; border-radius: 8px; background: var(--bg-03); }
+  .set-switch button { height: 28px; padding: 0 12px; border-radius: 6px; color: var(--text-quaternary); white-space: nowrap; }
+  .set-switch button[aria-pressed="true"] { background: var(--bg-01); color: var(--text-primary); font-weight: 500; box-shadow: 0 1px .5px #414e6114, 0 2px 4px #414e6129; }
+  .set-switch button:focus-visible { outline: 2px solid #2f6fed; outline-offset: 1px; }
+
+  /* ───────── Set 8 (desktop) + Set L (mobile): the header is a white card floating over the page
+     (Figma Header file: Set 08 2876:44591, Set L 4324:250200). The card stays white when it overlaps
+     the first section, so its text colour never changes. ───────── */
+  [data-header-set="8L"] .sf { font-family: 'Inter', sans-serif; }
+  .sf8-area { position: relative; padding: 19px; }
+  .sf8-area.overlap { background: center / cover no-repeat; }
+  .frame .sf8-area:not(.overlap):not(.is-open) { background: #fff; }
+  .sf8-area.is-open::before { content: ''; position: absolute; inset: 0 0 auto 0; height: var(--dim-h, 100%); background: #00000080; }
+  .device.desktop { --dim-h: 1080px; }
+  .sf8-card { position: relative; z-index: 1; background: var(--header-bg); }
+  [data-header-set="8L"] .sf-header { height: 64px; padding: 16px 24px; background: none; color: var(--header-fg); line-height: 1.2; }
+  [data-header-set="8L"] .sf-nav { gap: 16px; }
+  [data-header-set="8L"] .sf-item { text-transform: none; }
+  [data-header-set="8L"] .sf-expanded { padding: 4px 32px 28px; background: none; }
+  [data-header-set="8L"] .sf-expanded .sf-sub { text-transform: none; }
+  [data-header-set="8L"] .sf-searchbar { padding: 40px 32px 32px; background: none; }
+  [data-header-set="8L"] .sf-searchbar .sf-field { padding: 16px 0; font-size: 16px; }
+  [data-header-set="8L"] .sf-field .icon, [data-header-set="8L"] .sfm-field .icon { display: none; }
+  [data-header-set="8L"] .sf-results { padding: 8px 32px 36px; background: none; }
+  [data-header-set="8L"] .sf-results .item { text-transform: none; }
+  [data-header-set="8L"] .sf-results .item.matched { opacity: 1; }
+  /* Set L – closed */
+  .sfl-area { position: relative; padding: 8px; }
+  .sfl-area.overlap { background: center / cover no-repeat; }
+  .frame .sfl-area:not(.overlap) { background: #fff; }
+  .sfl-bar { flex: none; position: relative; height: 52px; padding: 8px; display: flex; align-items: center; justify-content: space-between; background: var(--header-bg); color: var(--header-fg); }
+  .sfl-bar.end { justify-content: flex-end; }
+  .sfl-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; }
+  .sfl-bar .sf-logo { left: 50%; }
+  /* Set L – opened: the card grows over a dimmed page; search takes the whole screen */
+  .sfm-screen.l { padding: 8px; background: #00000080; font-family: 'Inter', sans-serif; }
+  .sfm-screen.l.search { padding: 8px 0 0; background: #fff; }
+  .sfm-screen.l.search .sfl-bar { margin: 0 8px; }
+  .sfl-card { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--header-bg); }
+  .sfl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  .sfl-menu { padding: 12px 18px 0; font-size: 14px; }
+  .sfl-menu .d1 { display: flex; align-items: center; gap: 16px; padding: 13px 0; }
+  .sfl-menu .d1 span { flex: 1; }
+  .sfl-menu .back { display: flex; align-items: center; height: 43px; font-size: 13px; color: var(--header-fg-secondary); }
+  .sfl-menu .d2 { padding: 11px 0; }
+  .sfl-util { padding: 48px 18px 18px; }
+  .sfl-util div { padding: 10px 0; color: var(--header-fg-secondary); }
+  .sfl-search { padding: 40px 20px 12px; }
+  .sfl-search .sfm-field { padding: 19px 0; font-size: 16px; }
+  .sfl-results { padding: 20px 20px 0; display: flex; flex-direction: column; gap: 14px; font-size: 14px; }
+  .sfl-results .label { font-family: 'Pretendard', sans-serif; font-size: 12px; opacity: .5; }
+  .sfl-results .item { padding: 11px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
 
 <header class="topbar">
   <h1>헤더 편집</h1>
+  <div class="set-switch" role="group" aria-label="헤더 디자인">
+    <span>헤더 디자인</span>
+    <div class="seg">
+      <button type="button" data-header-set="5A" aria-pressed="true">Set 5 + A</button>
+      <button type="button" data-header-set="8L" aria-pressed="false">Set 8 + L</button>
+    </div>
+  </div>
   <nav class="version-switch" aria-label="에디터 안 전환">
     <a href="index.html" aria-current="page">기본 안</a>
     <a href="single-logo.html">Appendix 안</a>
@@ -574,12 +637,30 @@
   const SEARCH = { query: 'Product', results: ['Product Name', 'CH 03 Essence Lounge Desert Taupe', 'Square Moduler Coffee Table', 'Handcrafted Solid Oak Object Natural Finish'] };
   const SUB = ['New Arrivals', 'Essentials', 'Classics', 'Jackets', 'Tops', 'Skirts', 'Dresses', 'Accessories'];
 
+  // which storefront header design the preview shows: '5A' = Set 5 (desktop) + Set A (mobile), text header that turns
+  // transparent over the first section; '8L' = Set 8 + Set L, a white card floating over the page
+  let headerSet = '5A';
+  try { if (localStorage.getItem('hsp-header-set') === '8L') headerSet = '8L'; } catch (e) {}
+  document.body.dataset.headerSet = headerSet;
+  const is8L = () => headerSet === '8L';
+  const ICON = {
+    menu: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M8 9.6h14M8 15h14M8 20.4h14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>',
+    bag: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M8.6 11.6h12.8v10.8H8.6z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 11.6V9.4a3 3 0 0 1 6 0v2.2" stroke="currentColor" stroke-width="1.2"/></svg>',
+    close: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M9 9l12 12M21 9L9 21" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>',
+  };
+
   /* ── templates ── */
   const items = (list, current) => list.map(t => `<span class="sf-item${t === current ? ' current' : ''}">${t}</span>`).join('');
   // which logo each header state uses: 'dark' = 밝은 배경용(어두운 로고), 'white' = 어두운 배경용(흰 로고)
   // base → 겹치지 않을 때 · 스크롤 이후 · 메뉴/검색창 열림, overlapDark / overlapLight → 첫 섹션과 겹칠 때
   const SHOP_NAME = 'kuoca';
-  const logos = { base: 'dark', overlapDark: 'white', overlapLight: 'dark' };   // what the user picked per slot
+  // the picks start from the header design's defaults and are kept per design. Set 8 + L stays a white card
+  // over the first section too, so both overlap slots start on the logo for light backgrounds
+  const logosBySet = {
+    '5A': { base: 'dark', overlapDark: 'white', overlapLight: 'dark' },
+    '8L': { base: 'dark', overlapDark: 'dark', overlapLight: 'dark' },
+  };
+  const logos = { ...logosBySet[headerSet] };   // what the user picked per slot
   const uploaded = { dark: true, white: true };                                 // which colour versions are registered
   const SAMPLE = {
     dark:  { src: 'assets/logo-dark.png',  name: 'imageName.png', size: '39 KB' },
@@ -602,13 +683,30 @@
     return v ? `<img src="${files[v].src}" alt="${SHOP_NAME}">` : '';   // no logo registered → the header shows no logo at all
   };
   const logoImg = (slot) => `<span class="sf-logo" data-logo-slot="${slot}">${logoInner(slot)}</span>`;
-  const desktopHeader = ({ cls = '', bg = '', logo = 'base', current = '' } = {}) => `
-    <div class="sf-header ${cls}"${bg ? ` style="background-image:url(assets/${bg})"` : ''}>
+  // below: what an open header shows under its bar (sub menu, search). Set 8 keeps it inside the same card.
+  const desktopHeader = ({ cls = '', bg = '', logo = 'base', current = '', below = '' } = {}) => {
+    const bgStyle = bg ? ` style="background-image:url(assets/${bg})"` : '';
+    const bar = (attrs) => `
+    <div class="sf-header${attrs}>
       <div class="sf-nav">${items(NAV, current)}</div>
       <div class="sf-nav">${items(UTIL, current)}</div>
       ${logoImg(logo)}
     </div>`;
-  const mobileHeader = ({ cls = '', bg = '', logo = 'base' } = {}) => `
+    return is8L()
+      ? `<div class="sf8-area ${cls}"${bgStyle}><div class="sf8-card">${bar('"')}${below}</div></div>`
+      : bar(` ${cls}"${bgStyle}`) + below;
+  };
+  const desktopExpanded = () => `<div class="sf-expanded">${SUB.map(t => `<div class="sf-sub">${t}</div>`).join('')}</div>`;
+  const desktopSearch = () => `<div class="sf-searchbar">${field('sf-field', false, SEARCH.query)}</div>`
+    + `<div class="sf-results"><div class="label">검색 결과</div><div>${SEARCH.results.map((t, i) => `<div class="item${i === 0 ? ' matched' : ''}">${t}</div>`).join('')}</div></div>`;
+  const lBar = (left, logo) => `
+      <div class="sfl-bar">
+        <div class="sfl-btn" data-act="toggle">${left}</div>
+        <div class="sfl-btn">${ICON.bag}</div>
+        ${logoImg(logo)}
+      </div>`;
+  const mobileHeader = ({ cls = '', bg = '', logo = 'base' } = {}) => is8L() ? `
+    <div class="sfl-area ${cls}"${bg ? ` style="background-image:url(assets/${bg})"` : ''}>${lBar(ICON.menu, logo)}</div>` : `
     <div class="sfm-header ${cls}"${bg ? ` style="background-image:url(assets/${bg})"` : ''}>
       <div class="tap">Menu</div>
       <div class="tap end">Bag [0]</div>
@@ -630,13 +728,28 @@
       </div>
       <div class="sfm-body">${body}</div>
     </div>`;
-  const mobileDepth1 = (focused, typed = '') => mobileScreen(`
+  // Set L: the opened menu is the header card grown over a dimmed page; search is a full white screen
+  const lScreen = (body) => `
+    <div class="sfm-screen l"><div class="sfl-card">${lBar(ICON.close, 'base')}<div class="sfl-body">${body}</div></div></div>`;
+  const lSearch = (typed) => `
+    <div class="sfm-screen l search">
+      <div class="sfl-bar end"><div class="sfl-btn" data-act="toggle">${ICON.close}</div></div>
+      <div class="sfl-search">${field('sfm-field', false, typed)}</div>
+      <div class="sfl-results"><div class="label">검색 결과</div><div>${SEARCH.results.map(t => `<div class="item">${t}</div>`).join('')}</div></div>
+    </div>`;
+  const mobileDepth1 = (focused, typed = '') => is8L() ? (typed ? lSearch(typed) : lScreen(`
+    <div class="sfl-menu">${NAV.map((t, i) => `<div class="d1"><span>${t}</span>${i === 0 ? '<img src="assets/m-chevron-right.svg" alt="">' : ''}</div>`).join('')}</div>
+    <div class="sfl-util"><div>Sign in</div><div>Search</div></div>`)) : mobileScreen(`
     <div>
       <div class="sfm-search">${field('sfm-field', focused, typed)}</div>
       ${focused ? '' : `<div class="sfm-menu">${NAV.map((t, i) => `<div class="d1"><span>${t}</span>${i === 0 ? '<img src="assets/m-chevron-right.svg" alt="">' : ''}</div>`).join('')}</div>`}
     </div>
     ${focused ? '' : '<div class="sfm-util"><div>Sign in</div></div>'}`);
-  const mobileDepth2 = () => mobileScreen(`
+  const mobileDepth2 = () => is8L() ? lScreen(`
+    <div class="sfl-menu">
+      <div class="back"><img src="assets/m-chevron-left.svg" alt=""><span>Shop</span></div>
+      ${SUB.map(t => `<div class="d2">${t}</div>`).join('')}
+    </div>`) : mobileScreen(`
     <div>
       <div class="sfm-search">${field('sfm-field', false)}</div>
       <div class="sfm-menu">
@@ -653,12 +766,9 @@
     'overlap-light': () => frame('desktop', desktopHeader({ cls: 'overlap', bg: 'checker-light-desktop.png', logo: 'overlapLight' }))
                          + frame('mobile', mobileHeader({ cls: 'overlap', bg: 'checker-light-mobile.png', logo: 'overlapLight' })),
     'scrolled':      () => frame('desktop', desktopHeader()) + frame('mobile', mobileHeader()),
-    'menu-open':     () => frame('desktop', desktopHeader({ cls: 'is-open', current: 'Shop' })
-                           + `<div class="sf-expanded">${SUB.map(t => `<div class="sf-sub">${t}</div>`).join('')}</div>`, true)
+    'menu-open':     () => frame('desktop', desktopHeader({ cls: 'is-open', current: 'Shop', below: desktopExpanded() }), true)
                          + frame('mobile', mobileDepth1(false), true) + frame('mobile', mobileDepth2(), true),
-    'search-open':   () => frame('desktop', desktopHeader()
-                           + `<div class="sf-searchbar">${field('sf-field', false, SEARCH.query)}</div>`
-                           + `<div class="sf-results"><div class="label">검색 결과</div><div>${SEARCH.results.map((t, i) => `<div class="item${i === 0 ? ' matched' : ''}">${t}</div>`).join('')}</div></div>`, true)
+    'search-open':   () => frame('desktop', desktopHeader({ cls: is8L() ? 'is-open' : '', below: desktopSearch() }), true)
                          + frame('mobile', mobileDepth1(false, SEARCH.query), true),
   };
   /* ── state list ── */
@@ -688,7 +798,7 @@
     canvasInner.dataset.variant = 'a';
     // label rows are vertically centred against the frame's native height
     canvasInner.querySelectorAll('.state-row').forEach(r => {
-      const f = r.querySelector('.frame.desktop .sf-header');
+      const f = r.querySelector('.frame.desktop .sf8-area, .frame.desktop .sf-header');   // Set 8: the bar plus the card's margin
       r.querySelector('.state-label').style.setProperty('--row-h', ((f && f.offsetHeight) || 63) + 'px');
     });
   }
@@ -797,7 +907,7 @@
       const top = PAGES[page].overlap && !st.scrolled && !st.open ? { cls: 'overlap on-dark', logo: 'overlapDark' } : {};
       if (kind === 'desktop') {
         head.innerHTML = st.open
-          ? act(desktopHeader({ cls: 'is-open', current: 'Shop' }), 'Shop', 'toggle') + `<div class="sf-expanded">${SUB.map(t => `<div class="sf-sub">${t}</div>`).join('')}</div>`
+          ? act(desktopHeader({ cls: 'is-open', current: 'Shop', below: desktopExpanded() }), 'Shop', 'toggle')
           : act(desktopHeader(top), 'Shop', 'toggle');
       } else {
         head.innerHTML = st.open ? act(mobileDepth1(false), 'Close', 'toggle') : act(mobileHeader(top), 'Menu', 'toggle');
@@ -809,7 +919,9 @@
     head.addEventListener('click', e => { if (e.target.closest('[data-act]')) { st.open = !st.open; render(); } });
     liveDevices.push(() => {
       const [src, offset] = PAGES[page][kind], img = el.querySelector('.live-page img');
-      img.src = 'assets/' + src; img.style.marginTop = offset + 'px';
+      // Set 8 + L: the floating card with its margin is taller than the header space drawn into the non-overlap page image
+      const extra = is8L() && !PAGES[page].overlap ? (kind === 'desktop' ? 39 : 8) : 0;
+      img.src = 'assets/' + src; img.style.marginTop = (offset + extra) + 'px';
       st.open = false; st.scrolled = false; el.scrollTop = 0;
       render();
     });
@@ -983,6 +1095,24 @@
     if (currentView === 'real') layoutReal();
     else if (fitMode) fit();
   }).observe(document.querySelector('.preview'));
+
+  /* ── header design switch (prototype only) ── */
+  const setButtons = document.querySelectorAll('.set-switch [data-header-set]');
+  const syncSetButtons = () => setButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.headerSet === headerSet)));
+  setButtons.forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.headerSet === headerSet) return;
+    Object.assign(logosBySet[headerSet], logos);   // keep this design's picks
+    headerSet = b.dataset.headerSet;
+    Object.assign(logos, logosBySet[headerSet]);
+    try { localStorage.setItem('hsp-header-set', headerSet); } catch (e) {}
+    document.body.dataset.headerSet = headerSet;
+    syncSetButtons();
+    renderVariant();
+    setPage(page);
+    syncLogos();
+    if (currentView === 'states' && fitMode) fit();
+  }));
+  syncSetButtons();
 
   fit();
 })();
