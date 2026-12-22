@@ -53,6 +53,11 @@
   }
   .topbar h1 { font-size: 16px; line-height: 24px; font-weight: 700; }
   .topbar .btns { display: flex; gap: 6px; }
+  /* prototype only: switches between the two editor proposals (separate files) */
+  .version-switch { margin: 0 16px 0 auto; display: flex; height: 36px; padding: 4px; border-radius: 8px; background: var(--bg-03); }
+  .version-switch a { display: flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 6px; color: var(--text-quaternary); text-decoration: none; white-space: nowrap; }
+  .version-switch a[aria-current="page"] { background: var(--bg-01); color: var(--text-primary); font-weight: 500; box-shadow: 0 1px .5px #414e6114, 0 2px 4px #414e6129; }
+  .version-switch a:focus-visible { outline: 2px solid #2f6fed; outline-offset: 1px; }
   .btn {
     position: relative; overflow: hidden;
     display: inline-flex; align-items: center; justify-content: center; gap: 4px;
@@ -417,6 +422,10 @@
 
 <header class="topbar">
   <h1>헤더 편집</h1>
+  <nav class="version-switch" aria-label="에디터 안 전환">
+    <a href="index.html" aria-current="page">기본 안</a>
+    <a href="single-logo.html">Appendix 안</a>
+  </nav>
   <div class="btns">
     <button class="btn outlined" type="button">닫기</button>
     <button class="btn filled" type="button">적용</button>
