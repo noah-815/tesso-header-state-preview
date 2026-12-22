@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>헤더 편집 · 상태별 보기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Work+Sans:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    /* builder (system) tokens */
+    --bg-01: #fff;
+    --bg-02: #f6f7f9;
+    --bg-03: #eff1f4;
+    --bg-04: #e4e6e9;
+    --gray-1100: #181d25;
+    --text-primary: #000;
+    --text-tertiary: #414e61;
+    --text-quaternary: #667080;
+    --sep-10: #333e4c1a;
+    --sep-16: #333e4c29;
+    --shadow-03: 0 2px 8px #414e6129, 0 1px 1px #414e6114;
+    --panel-w: 320px;
+    --topbar-h: 57px;
+    /* storefront header tokens */
+    --header-bg: #fff;
+    --header-fg: #111;
+    --header-fg-secondary: #6b6b6b;
+    --header-border: #1111111a;
+    /* state view */
+    --zoom: 0.4;
+    --label-w: 176px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px; line-height: 18px; color: var(--text-primary);
+    background: var(--bg-01);
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  img { display: block; }
+
+  /* ───────── Builder chrome ───────── */
+  .topbar {
+    position: fixed; inset: 0 0 auto 0; height: var(--topbar-h); z-index: 30;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 12px 6px 24px;
+    background: var(--bg-01); border-bottom: 1px solid var(--sep-10);
+  }
+  .topbar h1 { font-size: 16px; line-height: 24px; font-weight: 700; }
+  .topbar .btns { display: flex; gap: 6px; }
+  .btn {
+    position: relative; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    height: 40px; min-width: 72px; padding: 6px 16px; border-radius: 8px;
+    font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap;
+  }
+  .btn::after { content: ''; position: absolute; inset: 0; background: var(--gray-1100); opacity: 0; transition: opacity .12s; pointer-events: none; }
+  .btn:hover::after { opacity: .04; }
+  .btn.outlined { border: 1px solid var(--sep-16); }
+  .btn.filled { background: var(--gray-1100); color: #fff; }
+  .btn.filled::after { background: #fff; }
+  .btn.filled:hover::after { opacity: .12; }
+  .btn.sm { font-size: 12px; line-height: 18px; }
+  .btn.text { height: 32px; padding: 6px 12px 6px 8px; color: var(--text-quaternary); }
+  .btn.block { width: 100%; }
+  :focus-visible { outline: 2px solid #2f6fed; outline-offset: 2px; }
+
+  .panel {
+    position: fixed; left: 0; top: var(--topbar-h); bottom: 0; width: var(--panel-w); z-index: 20;
+    display: flex; flex-direction: column;
+    background: var(--bg-01);
+  }
+  .tabs {
+    flex: none; display: flex; gap: 16px; padding: 0 20px; height: 40px;
+    border-bottom: 1px solid var(--sep-10);
+  }
+  .tab {
+    flex: 1; height: 40px; text-align: center; color: var(--text-quaternary);
+    border-bottom: 2px solid transparent;
+  }
+  .tab[aria-selected="true"] { color: var(--text-primary); font-weight: 500; border-bottom-color: var(--text-primary); }
+  .panel-list { flex: 1; overflow-y: auto; padding: 24px 20px; display: flex; flex-direction: column; gap: 8px; }
+  .list-item {
+    position: relative; overflow: hidden; width: 100%;
+    display: flex; align-items: center; gap: 4px; padding: 10px;
+    border: 1px solid var(--sep-10); border-radius: 6px; text-align: left;
+  }
+  .list-item::after { content: ''; position: absolute; inset: -1px; background: var(--gray-1100); opacity: 0; transition: opacity .12s; pointer-events: none; }
+  .list-item:hover::after { opacity: .04; }
+  .list-item .visual {
+    flex: none; width: 38px; height: 38px; border-radius: 6px; background: var(--bg-02);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .list-item .name { flex: 1; margin-left: 8px; font-weight: 500; }
+  .panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .panel-body[hidden] { display: none; }
+  .panel-empty { padding: 24px 20px; color: var(--text-quaternary); }
+  .design-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .design-page[hidden] { display: none; }
+  .sub-header { flex: none; display: flex; align-items: center; gap: 8px; padding: 20px 20px 12px; }
+  .sub-header .back { width: 18px; height: 18px; border-radius: 4px; }
+  .sub-header h2 { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .logo-settings { flex: 1; overflow-y: auto; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 24px; }
+  .logo-intro { color: var(--text-quaternary); }
+  .logo-intro[hidden] { display: none; }
+  .logo-group + .logo-group { margin-top: 16px; }   /* 24 gap + 16 = 40 between groups */
+  .logo-group h3 { font-size: 12px; line-height: 18px; font-weight: 600; }
+  .logo-group > p { margin-top: 6px; font-size: 11px; line-height: 14px; color: var(--text-quaternary); }
+  .logo-field { margin-top: 20px; border: 0; }
+  .logo-field + .logo-field { margin-top: 20px; }
+  .logo-field legend { font-weight: 500; margin-bottom: 8px; }
+  .logo-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .logo-option { position: relative; display: block; cursor: pointer; }
+  .logo-option input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .logo-option .card {
+    display: block; padding: 6px 6px 8px; border-radius: 8px;
+    border: 1px solid var(--sep-10); background: var(--bg-01); transition: border-color .12s, box-shadow .12s;
+  }
+  .logo-option:hover .card { border-color: var(--sep-16); }
+  .logo-option input:checked + .card { border-color: var(--gray-1100); box-shadow: inset 0 0 0 1px var(--gray-1100); }
+  .logo-option input:focus-visible + .card { outline: 2px solid #2f6fed; outline-offset: 2px; }
+  .logo-option .thumb {
+    display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 4px; overflow: hidden;
+    background: url(assets/thumb-checker-light.png) center / cover no-repeat;
+  }
+  .logo-option .thumb.dark { background-image: url(assets/thumb-checker-dark.png); }
+  .logo-option .thumb img { width: 67px; height: 19px; object-fit: contain; }
+  .logo-option .cap { display: block; margin-top: 6px; text-align: center; color: var(--text-tertiary); }
+  .logo-option input:checked + .card .cap { color: var(--text-primary); font-weight: 500; }
+
+  .logo-group[hidden] { display: none; }
+  .proto-state {
+    flex: none; padding: 12px 20px 16px; border-top: 1px dashed var(--sep-16); background: var(--bg-02);
+    display: flex; flex-direction: column; gap: 6px; color: var(--text-quaternary);
+  }
+  /* the native <select> popup is drawn by the browser outside the page and kept closing in the app's
+     browser pane, so the choices are an in-page menu; the hidden <select> only holds the value */
+  .proto-state { position: relative; }
+  .proto-state select { display: none; }
+  .proto-btn {
+    height: 32px; padding: 0 8px 0 10px; border-radius: 6px; border: 1px solid var(--sep-16); background: var(--bg-01);
+    display: flex; align-items: center; gap: 8px; color: var(--text-primary); text-align: left;
+  }
+  .proto-btn span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .proto-btn img { width: 16px; height: 16px; flex: none; }
+  .proto-btn[aria-expanded="true"] img { transform: rotate(180deg); }
+  .proto-menu {
+    position: absolute; z-index: 30; left: 20px; right: 20px; bottom: 52px; padding: 4px; border-radius: 8px;
+    background: var(--bg-01); box-shadow: var(--shadow-03); color: var(--text-primary);
+  }
+  .proto-menu[hidden] { display: none; }
+  .proto-menu button { width: 100%; padding: 7px 8px; border-radius: 6px; text-align: left; }
+  .proto-menu button:hover { background: var(--bg-02); }
+  .proto-menu button[aria-checked="true"] { font-weight: 500; background: var(--bg-03); }
+  .logo-notice { padding: 16px; border-radius: 8px; background: var(--bg-02); color: var(--text-quaternary); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .logo-notice[hidden] { display: none; }
+  .logo-notice strong { display: block; margin-bottom: 4px; font-weight: 600; color: var(--text-primary); }
+  .logo-notice .go { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: #1a66ff; }
+  .logo-notice .go:hover { text-decoration: underline; }
+  .logo-notice .go img { width: 16px; height: 16px; }
+  /* the panel scrolls, but never shows a scrollbar */
+  .panel, .panel * { scrollbar-width: none; }
+  .panel ::-webkit-scrollbar { display: none; }
+  .logo-option.disabled, .logo-option.disabled input { cursor: not-allowed; }
+  .logo-option.disabled .card { height: 100%; background: var(--bg-02); border-style: dashed; display: flex; flex-direction: column; justify-content: flex-end; }
+  .logo-option.disabled .thumb { background: #e0e2e6; }
+  .logo-option.disabled .thumb img { display: none; }
+  .logo-option.disabled .cap { font-weight: 500; color: #99a0aa; }
+  .logo-options { align-items: stretch; }
+  /* 로고 탭: 로고 등록 카드 (Figma 5709:236648) */
+  .logo-reg { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+  .logo-reg > p { color: var(--text-quaternary); }
+  .logo-cards { display: flex; flex-direction: column; gap: 16px; }
+  .logo-card { border: 1px solid var(--sep-10); border-radius: 8px; overflow: hidden; background: var(--bg-01); }
+  .logo-card .title { padding: 15px 16px 14px; border-bottom: 1px solid var(--sep-10); display: flex; flex-direction: column; gap: 4px; }
+  .logo-card .title h3 { font-size: 12px; line-height: 18px; font-weight: 600; }
+  .logo-card .title p { color: var(--text-quaternary); }
+  .logo-card .image { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 88px; border: 0; padding: 0; font: inherit; }
+  .logo-card[data-version="white"] .image { background: url(assets/logo-checker-dark.png) center / cover no-repeat; color: #fff; }
+  .logo-card[data-version="dark"] .image { background: url(assets/logo-checker-light.png) -1px -41px / 100.57% 196.61% no-repeat; color: var(--text-primary); }
+  .logo-card .image > img { width: 196px; height: 60px; object-fit: contain; }
+  .logo-card .edit {
+    position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 9999px; background: #00000099;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-card button.image { cursor: pointer; flex-direction: column; gap: 6px; font-weight: 500; }
+  .logo-card .plus { width: 20px; height: 20px; background: currentColor; -webkit-mask: url(assets/icon-plus.svg) center / contain no-repeat; mask: url(assets/icon-plus.svg) center / contain no-repeat; }
+  .logo-card .info { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 11px 0 15px; }
+  .logo-card .file { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
+  .logo-card .file span { overflow: hidden; text-overflow: ellipsis; }
+  .logo-card .file small { font-size: 11px; line-height: 14px; color: #99a0aa; }
+  .logo-card .acts { flex: none; display: flex; gap: 8px; }
+  .logo-card .acts button { height: 32px; padding: 0 13px; border: 1px solid var(--sep-16); border-radius: 8px; font-weight: 500; white-space: nowrap; }
+  .logo-card .acts button:hover, .logo-card .edit:hover { filter: brightness(.96); background-color: #181d250a; }
+  .logo-card .edit:hover { background-color: #000000b3; filter: none; }
+  .logo-card .acts .danger { color: #e5261c; }
+  .logo-card .hint { justify-content: center; padding: 0 15px; font-size: 11px; line-height: 14px; color: var(--text-tertiary); text-align: center; }
+  .logo-card button:focus-visible { outline: 2px solid #2f6fed; outline-offset: -2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .panel-foot {
+    flex: none; display: flex; flex-direction: column; gap: 8px;
+    padding: 16px 20px 20px; border-top: 1px solid var(--sep-10); background: #fff;
+  }
+
+  /* ───────── Preview area ───────── */
+  .preview {
+    position: fixed; left: var(--panel-w); right: 0; top: var(--topbar-h); bottom: 0;
+    display: flex; flex-direction: column;
+    /* the preview sits one step darker than the panel (Figma 5709:235532): its base is background-03,
+       and fills that sat on -03 (segmented control, state bars, chips) move to -04 */
+    --bg-02: #eff1f4; --bg-03: var(--bg-04);
+    background: var(--bg-02);
+  }
+  .preview-title {
+    flex: none; margin: 0 32px; padding: 24px 0 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    border-bottom: 1px solid var(--sep-10);
+  }
+  .preview-title p { color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .segmented {
+    flex: none; display: flex; height: 36px; padding: 4px; border-radius: 8px; background: var(--bg-03);
+  }
+  .segmented button {
+    height: 28px; padding: 5px 12px; border-radius: 6px; color: var(--text-quaternary); white-space: nowrap;
+  }
+  .segmented button[aria-pressed="true"] {
+    background: var(--bg-01); color: var(--text-primary); font-weight: 500;
+    box-shadow: 0 1px .5px #414e6114, 0 2px 4px #414e6129;
+  }
+
+  .view { flex: 1; min-height: 0; position: relative; }
+  .view[hidden] { display: none; }
+
+  /* ───────── 상태별 보기 ───────── */
+  .canvas { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; }
+  .canvas.grabbing { cursor: grabbing; user-select: none; }
+  .canvas-inner { width: max-content; min-width: 100%; padding: 0 32px 96px; }
+  .state-section { padding: 24px 0 28px; border-bottom: 1px solid var(--sep-10); }
+  .state-section:last-child { border-bottom: 0; }
+  .state-section > h2 {
+    position: sticky; left: 32px; width: max-content;
+    font-size: 14px; line-height: 20px; font-weight: 600; margin-bottom: 20px;
+  }
+  .state-row { display: flex; align-items: flex-start; }
+  .state-row + .state-row, .state-row + .state-group, .state-group + .state-row { margin-top: 20px; }
+  .state-group > .group-label {
+    position: sticky; left: 32px; width: max-content; padding-left: 12px;
+    font-size: 13px; line-height: 20px; margin-bottom: 12px;
+  }
+  .state-label {
+    position: sticky; left: 0; z-index: 2; flex: none;
+    width: calc(var(--label-w) + 32px); margin-left: -32px; padding: 0 16px 0 44px;
+    align-self: stretch;
+    background: var(--bg-02);
+    font-size: 13px; line-height: 20px;
+    display: flex; flex-direction: column; justify-content: flex-start;
+  }
+  .state-label > span { min-height: calc(var(--row-h, 63px) * var(--zoom)); display: flex; align-items: center; }
+  .state-label.top > span { min-height: 0; padding-top: 4px; }
+  .state-label.sub { padding-left: 64px; color: var(--text-quaternary); }
+  .state-label small {
+    display: inline-block; margin-top: 6px; padding: 1px 6px; border-radius: 4px; width: max-content;
+    font-size: 11px; line-height: 16px; color: var(--text-quaternary); background: var(--bg-03);
+  }
+  .frames { display: flex; align-items: flex-start; gap: calc(56px * var(--zoom) + 12px); }
+  .frame { zoom: var(--zoom); flex: none; position: relative; overflow: hidden; }
+  .frame.desktop { width: 1920px; }
+  .frame.mobile { width: 390px; }
+  .frame.raised { box-shadow: var(--shadow-03); }
+
+  /* ── state list (Figma 5733:243344): grey title bar per section, no dividers ── */
+  [data-variant="a"] .state-section { padding: 0 0 28px; border-bottom: 0; margin-top: 32px; }
+  [data-variant="a"] .state-section:first-child { margin-top: 24px; }
+  .state-bar {
+    position: sticky; left: 32px; width: calc(var(--canvas-w, 100vw) - 64px); margin-bottom: 24px;
+    padding: 8px 12px; border-radius: 4px; background: var(--bg-03);
+    font-size: 12px; line-height: 18px; font-weight: 600; color: var(--text-tertiary);
+  }
+  [data-variant="a"] .state-row + .state-row, [data-variant="a"] .state-row + .state-group { margin-top: 24px; }
+  [data-variant="a"] .state-group .state-row + .state-row { margin-top: 16px; }
+  [data-variant="a"] .state-group > .group-label { margin-bottom: 16px; }
+  [data-variant="a"] .state-label, [data-variant="a"] .group-label { font-size: 12px; line-height: 18px; font-weight: 500; }
+  /* sub rows share the label column's left edge; only the colour sets them apart (Figma 5733:243344) */
+  [data-variant="a"] .state-label.sub { padding-left: 44px; color: var(--text-tertiary); }
+  [data-variant="a"] .frame.raised { box-shadow: none; }
+  [data-variant="a"] [data-state="menu-open"] .frame.mobile:last-child { box-shadow: var(--shadow-03); }
+
+  .zoombar {
+    --bg-03: #eff1f4; /* sits on white, so its selected fill stays background-03 */
+    position: absolute; right: 24px; bottom: 24px; z-index: 5;
+    display: flex; align-items: center; gap: 2px; padding: 4px;
+    background: var(--bg-01); border-radius: 8px; box-shadow: var(--shadow-03);
+  }
+  .zoombar button {
+    height: 28px; min-width: 28px; padding: 0 6px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center; color: var(--text-tertiary);
+  }
+  .zoombar button:hover:not(:disabled) { background: var(--bg-03); }
+  .zoombar button:disabled { opacity: .35; cursor: default; }
+  .zoombar .value { min-width: 52px; font-variant-numeric: tabular-nums; font-weight: 500; color: var(--text-primary); }
+  .zoombar .divider { width: 1px; height: 16px; margin: 0 4px; background: var(--sep-10); }
+  .zoombar .fit[aria-pressed="true"] { background: var(--bg-03); color: var(--text-primary); font-weight: 500; }
+
+  /* ───────── 실제 화면 ───────── */
+  .real { position: absolute; inset: 0; overflow: auto; padding: 20px 32px 32px; }
+  .page-selector {
+    width: 200px; padding: 10px; border: 0; border-radius: 8px; background: var(--bg-01);
+    display: flex; align-items: center; gap: 8px; font: inherit; font-weight: 500; color: var(--text-primary); text-align: left; cursor: pointer;
+  }
+  .page-picker { position: relative; width: 200px; }
+  .page-menu { position: absolute; z-index: 5; left: 0; top: calc(100% + 4px); width: 200px; padding: 4px; border-radius: 8px; background: var(--bg-01); box-shadow: var(--shadow-03); }
+  .page-menu[hidden] { display: none; }
+  .page-menu button { width: 100%; padding: 8px; border-radius: 6px; display: flex; align-items: center; gap: 8px; text-align: left; }
+  .page-menu button:hover { background: var(--bg-02); }
+  .page-menu button[aria-checked="true"] { font-weight: 500; background: var(--bg-03); }
+  .page-menu img { width: 16px; height: 16px; flex: none; }
+  .page-selector:hover { box-shadow: inset 0 0 0 1px var(--sep-10); }
+  .page-selector img { width: 16px; height: 16px; flex: none; }
+  .page-selector span { flex: 1; min-width: 0; }
+  .devices { margin-top: 24px; display: flex; align-items: flex-start; gap: 24px; width: max-content; }
+  /* a device is a native-size scrolling viewport, scaled down with zoom */
+  .device { zoom: var(--real-zoom, .4776); flex: none; position: relative; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; background: #fff; }
+  .device::-webkit-scrollbar { display: none; }
+  .device.desktop { width: 1920px; height: 1080px; }
+  .device.mobile { width: 390px; height: 844px; }
+  .live-head { position: sticky; top: 0; z-index: 2; height: 0; }
+  .live-head .sf-item, .live-head .tap, .live-head .navbtn { cursor: default; }
+  .live-head [data-act] { cursor: pointer; }
+  .device.mobile .live-head .sfm-screen { height: 844px; }
+  .live-page { overflow: hidden; }
+  .live-page img { display: block; width: 100%; }
+
+  /* ───────── Storefront header (Figma: Section 6) ───────── */
+  .sf { font-family: 'Work Sans', sans-serif; font-size: 13px; font-weight: 400; color: var(--header-fg); line-height: normal; }
+  .sf-header {
+    position: relative; display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 19px; background: var(--header-bg);
+  }
+  .sf-header.overlap { background: center / cover no-repeat; }
+  .sf-header.on-dark { color: #fff; }
+  .sf-header.is-open { padding: 16px 11px; }
+  .sf-nav { display: flex; align-items: center; gap: 12px; }
+  .sf-item { padding: 8px; text-transform: uppercase; white-space: nowrap; }
+  .sf-item.current { text-decoration: underline; text-underline-offset: 36%; text-decoration-thickness: from-font; }
+  .sf-logo { position: absolute; left: calc(50% - .5px); top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; }
+  .sf-logo img { width: 67px; height: 19px; object-fit: contain; }
+  /* highlight ring shown for a moment on the logos an option change applies to;
+     sizes are divided by the preview zoom so the ring reads the same at any scale */
+  .frame { --hl-zoom: var(--zoom); }
+  .device { --hl-zoom: var(--real-zoom, .4776); }
+  .sf-logo.is-highlighted::after {
+    content: ''; position: absolute; pointer-events: none;
+    inset: calc(-5px / var(--hl-zoom)) calc(-8px / var(--hl-zoom));
+    border: calc(2px / var(--hl-zoom)) solid #1a66ff; border-radius: calc(6px / var(--hl-zoom));
+    background: #1a66ff24;
+    animation: logo-highlight 1.8s ease-out forwards;
+  }
+  @keyframes logo-highlight { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
+  /* no logo image registered → shop name as text, in the header's own text colour */
+  .sf-logo .name { font-family: 'Work Sans', sans-serif; font-size: 18px; line-height: 19px; letter-spacing: .02em; text-transform: none; white-space: nowrap; color: inherit; }
+  .sf-expanded { padding: 12px 19px 24px; background: var(--header-bg); display: flex; flex-direction: column; align-items: flex-start; }
+  .sf-expanded .sf-sub { padding: 8px 0; line-height: 1.2; text-transform: uppercase; white-space: nowrap; }
+  /* search open (Figma Header 8709:12139): search bar, then the result list */
+  .sf-searchbar { padding: 36px 19px; background: var(--header-bg); }
+  .sf-searchbar .sf-field { gap: 8px; padding: 13px 0 14px; }
+  .sf-results { padding: 4px 19px 36px; background: var(--header-bg); display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+  .sf-results .label { font-family: 'Pretendard', sans-serif; font-weight: 500; line-height: 1.2; opacity: .5; }
+  .sf-results .item { padding: 8px 0; line-height: 1.2; text-transform: uppercase; white-space: nowrap; }
+  .sf-results .item.matched { opacity: .6; }
+
+  /* mobile – closed */
+  .sfm-header {
+    position: relative; height: 60px; padding: 0 16px;
+    display: flex; align-items: center; justify-content: space-between; background: var(--header-bg);
+  }
+  .sfm-header.overlap { background: center / cover no-repeat; }
+  .sfm-header.on-dark { color: #fff; }
+  .sfm-header .tap { height: 48px; min-width: 48px; display: flex; align-items: center; text-transform: uppercase; white-space: nowrap; }
+  .sfm-header .tap.end { justify-content: flex-end; }
+  .sfm-header .sf-logo { left: calc(50% + .5px); top: calc(50% - .5px); }
+
+  /* mobile – opened (390×844 device minus the 54px status bar) */
+  /* the opened mobile menu follows the desktop header's type: Work Sans, uppercase */
+  .sfm-screen { height: 790px; background: #fff; display: flex; flex-direction: column; font-family: 'Work Sans', sans-serif; font-size: 13px; line-height: 1.2; color: var(--header-fg); }
+  .sfm-open-header { flex: none; position: relative; display: flex; align-items: center; justify-content: space-between; padding: 10px 8px; background: var(--header-bg); }
+  .sfm-open-header .navbtn { min-width: 48px; padding: 8px; display: flex; align-items: center; white-space: nowrap; text-transform: uppercase; }
+  .sfm-open-header .navbtn.end { justify-content: flex-end; }
+  .sfm-open-header .sf-logo { left: calc(50% - .5px); }
+  .sfm-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; background: var(--header-bg); }
+  .sfm-search { padding: 8px 16px 16px; }
+  .sfm-field, .sf-field {
+    display: flex; align-items: center; gap: 6px; padding: 18px 0 19px;
+    border-bottom: 1px solid var(--header-border);
+    font-family: 'Pretendard', sans-serif; font-size: 13px; line-height: 1.2; color: var(--header-fg);
+  }
+  .sfm-field .icon, .sf-field .icon { flex: none; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; }
+  .sfm-field .ph, .sf-field .ph { opacity: .5; white-space: nowrap; }
+  .sfm-field .typed, .sf-field .typed { display: flex; align-items: center; gap: 2px; white-space: nowrap; text-transform: capitalize; }
+  .sfm-field.focused, .sf-field.focused { border-bottom-color: var(--header-fg); }
+  .caret { width: 1px; height: 16px; background: var(--header-fg); animation: blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+  .sfm-menu { padding: 0 16px; }
+  .sfm-menu .d1 { display: flex; align-items: center; gap: 16px; padding: 12px 0; text-transform: uppercase; }
+  .sfm-menu .d1 span { flex: 1; }
+  .sfm-menu .back { display: flex; align-items: center; height: 40px; margin-bottom: 4px; color: var(--header-fg-secondary); text-transform: uppercase; }
+  .sfm-menu .d2 { padding: 10px 0; text-transform: uppercase; }
+  .sfm-util { padding: 48px 16px 16px; }
+  .sfm-util div { padding: 10px 0; color: var(--header-fg-secondary); text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <h1>헤더 편집</h1>
+  <div class="btns">
+    <button class="btn outlined" type="button">닫기</button>
+    <button class="btn filled" type="button">적용</button>
+  </div>
+</header>
+
+<aside class="panel" aria-label="헤더 설정">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="false" data-tab="menu" type="button">메뉴</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="logo" type="button">로고</button>
+    <button class="tab" role="tab" aria-selected="true" data-tab="design" type="button">디자인</button>
+  </div>
+
+  <div class="panel-body" data-panel="menu" hidden>
+    <p class="panel-empty">메뉴 설정은 이 프로토타입에 포함되지 않았어요.</p>
+  </div>
+
+  <div class="panel-body" data-panel="logo" hidden>
+    <div class="logo-reg">
+      <p>헤더 배경 밝기에 맞는 로고를 등록해 주세요.</p>
+      <div class="logo-cards" id="logo-cards"></div>
+      <input type="file" id="logo-file" accept="image/*" hidden>
+    </div>
+  </div>
+
+  <div class="panel-body" data-panel="design">
+   <div class="design-page" data-page="list" hidden>
+    <div class="panel-list">
+      <button class="list-item" type="button"><span class="visual"><img src="assets/icon-theme.svg" alt=""></span><span class="name">색상</span><img src="assets/icon-chevron-right.svg" alt=""></button>
+      <button class="list-item" type="button"><span class="visual"><img src="assets/icon-typography.svg" alt=""></span><span class="name">폰트</span><img src="assets/icon-chevron-right.svg" alt=""></button>
+      <button class="list-item" type="button"><span class="visual"><img src="assets/icon-spacing.svg" alt=""></span><span class="name">크기 및 간격</span><img src="assets/icon-chevron-right.svg" alt=""></button>
+      <button class="list-item" type="button" data-open="logo"><span class="visual"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.75" y="5.25" width="14.5" height="9.5" rx="2" stroke="#181d25" stroke-width="1.3"/><path d="M6 10h8" stroke="#181d25" stroke-width="1.3" stroke-linecap="round"/></svg></span><span class="name">로고 표시 방식</span><img src="assets/icon-chevron-right.svg" alt=""></button>
+      <button class="list-item" type="button"><span class="visual"><img src="assets/icon-paragraph.svg" alt=""></span><span class="name">기본 메뉴 표기</span><img src="assets/icon-chevron-right.svg" alt=""></button>
+      <button class="list-item" type="button"><span class="visual"><img src="assets/icon-scroll.svg" alt=""></span><span class="name">스크롤 동작</span><img src="assets/icon-chevron-right.svg" alt=""></button>
+    </div>
+    <div class="panel-foot">
+      <button class="btn outlined sm block" type="button">헤더 디자인 변경</button>
+      <button class="btn text sm block" type="button"><img src="assets/icon-blank.svg" alt="">이전에 사용한 디자인</button>
+    </div>
+   </div>
+   <div class="design-page" data-page="logo">
+    <div class="sub-header">
+      <button type="button" class="back" data-back aria-label="디자인 목록으로 돌아가기"><img src="assets/icon-back.svg" alt=""></button>
+      <h2>로고 표시 방식</h2>
+    </div>
+    <div class="logo-settings">
+      <p class="logo-intro">헤더 상태에 따라 어떤 로고를 표시할지 설정해 주세요.</p>
+      <div class="logo-notice" id="logo-notice" role="status" hidden></div>
+      <section class="logo-group" data-needs-logo>
+        <h3>첫 섹션과 겹치지 않을 때</h3>
+        <p>헤더가 첫 섹션과 겹치지 않을 때, 스크롤 시, 메뉴 · 검색창을 열었을 때 적용돼요.</p>
+        <fieldset class="logo-field">
+          <legend class="sr">사용할 로고</legend>
+          <div class="logo-options">
+            <label class="logo-option"><input type="radio" name="logo-base" value="dark" checked><span class="card"><span class="thumb"><img src="assets/logo-dark.png" alt=""></span><span class="cap">밝은 배경용 로고</span></span></label>
+            <label class="logo-option"><input type="radio" name="logo-base" value="white"><span class="card"><span class="thumb dark"><img src="assets/logo-white.png" alt=""></span><span class="cap">어두운 배경용 로고</span></span></label>
+          </div>
+        </fieldset>
+      </section>
+      <section class="logo-group" data-needs-logo>
+        <h3>첫 섹션과 겹칠 때</h3>
+        <p>헤더가 첫 섹션과 겹칠 때 적용돼요. 배경 밝기별로 고를 수 있어요.</p>
+        <fieldset class="logo-field">
+          <legend>어두운 배경 위</legend>
+          <div class="logo-options">
+            <label class="logo-option"><input type="radio" name="logo-overlapDark" value="dark"><span class="card"><span class="thumb"><img src="assets/logo-dark.png" alt=""></span><span class="cap">밝은 배경용 로고</span></span></label>
+            <label class="logo-option"><input type="radio" name="logo-overlapDark" value="white" checked><span class="card"><span class="thumb dark"><img src="assets/logo-white.png" alt=""></span><span class="cap">어두운 배경용 로고</span></span></label>
+          </div>
+        </fieldset>
+        <fieldset class="logo-field">
+          <legend>밝은 배경 위</legend>
+          <div class="logo-options">
+            <label class="logo-option"><input type="radio" name="logo-overlapLight" value="dark" checked><span class="card"><span class="thumb"><img src="assets/logo-dark.png" alt=""></span><span class="cap">밝은 배경용 로고</span></span></label>
+            <label class="logo-option"><input type="radio" name="logo-overlapLight" value="white"><span class="card"><span class="thumb dark"><img src="assets/logo-white.png" alt=""></span><span class="cap">어두운 배경용 로고</span></span></label>
+          </div>
+        </fieldset>
+      </section>
+    </div>
+   </div>
+  </div>
+  <div class="proto-state">
+    <span id="proto-label">프로토타입용 · 로고 등록 상태</span>
+    <button type="button" class="proto-btn" id="proto-btn" aria-labelledby="proto-label proto-btn" aria-haspopup="menu" aria-expanded="false"><span></span><img src="assets/icon-chevron-down.svg" alt=""></button>
+    <div class="proto-menu" id="proto-menu" role="menu" hidden></div>
+    <select id="proto-logos" aria-hidden="true" tabindex="-1">
+      <option value="example" selected>예시 로고 (최초 진입)</option>
+      <option value="both">두 버전 모두 등록</option>
+      <option value="color">유채색 로고 하나만 등록</option>
+      <option value="dark">밝은 배경용만 등록</option>
+      <option value="white">어두운 배경용만 등록</option>
+      <option value="none">등록된 로고 없음</option>
+      <option value="custom" hidden>직접 변경함</option>
+    </select>
+  </div>
+</aside>
+
+<main class="preview">
+  <div class="preview-title">
+    <p id="preview-desc">다양한 상황에서 헤더가 어떻게 보이는지 확인해 보세요.</p>
+    <div class="segmented" role="group" aria-label="미리보기 방식">
+      <button type="button" data-view="real" aria-pressed="false">실제 화면</button>
+      <button type="button" data-view="states" aria-pressed="true">상태별 보기</button>
+    </div>
+  </div>
+
+  <!-- 상태별 보기 -->
+  <div class="view" id="view-states">
+    <div class="canvas" id="canvas" tabindex="0" aria-label="헤더 상태 목록">
+      <div class="canvas-inner" id="canvas-inner"></div>
+    </div>
+
+    <div class="zoombar" role="group" aria-label="확대/축소">
+      <button type="button" id="zoom-out" aria-label="축소" title="축소 (⌘ −)">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8h9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="value" id="zoom-value" title="100%로 보기 (⌘ 0)" aria-live="polite">40%</button>
+      <button type="button" id="zoom-in" aria-label="확대" title="확대 (⌘ +)">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      </button>
+      <span class="divider"></span>
+      <button type="button" class="fit" id="zoom-fit" aria-pressed="true" title="화면에 맞추기 (⌘ 1)">화면에 맞춤</button>
+    </div>
+  </div>
+
+  <!-- 실제 화면 -->
+  <div class="view" id="view-real" hidden>
+    <div class="real" id="real">
+      <div class="page-picker">
+        <button type="button" class="page-selector" id="page-selector" aria-label="미리 볼 페이지" aria-haspopup="menu" aria-expanded="false">
+          <img src="assets/icon-home.svg" alt=""><span>메인</span><img src="assets/icon-chevron-down.svg" alt="">
+        </button>
+        <div class="page-menu" id="page-menu" role="menu" hidden></div>
+      </div>
+      <div class="devices">
+        <div class="device desktop sf" data-device="desktop"><div class="live-head"></div><div class="live-page"><img alt=""></div></div>
+        <div class="device mobile sf" data-device="mobile"><div class="live-head"></div><div class="live-page"><img alt=""></div></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const NAV = ['Shop', 'About', 'Journal', 'Info', 'The Story'];
+  const UTIL = ['Search', 'Sign in', 'Bag (0)'];
+  const SEARCH = { query: 'Product', results: ['Product Name', 'CH 03 Essence Lounge Desert Taupe', 'Square Moduler Coffee Table', 'Handcrafted Solid Oak Object Natural Finish'] };
+  const SUB = ['New Arrivals', 'Essentials', 'Classics', 'Jackets', 'Tops', 'Skirts', 'Dresses', 'Accessories'];
+
+  /* ── templates ── */
+  const items = (list, current) => list.map(t => `<span class="sf-item${t === current ? ' current' : ''}">${t}</span>`).join('');
+  // which logo each header state uses: 'dark' = 밝은 배경용(어두운 로고), 'white' = 어두운 배경용(흰 로고)
+  // base → 겹치지 않을 때 · 스크롤 이후 · 메뉴/검색창 열림, overlapDark / overlapLight → 첫 섹션과 겹칠 때
+  const SHOP_NAME = 'kuoca';
+  const logos = { base: 'dark', overlapDark: 'white', overlapLight: 'dark' };   // what the user picked per slot
+  const uploaded = { dark: true, white: true };                                 // which colour versions are registered
+  const SAMPLE = {
+    dark:  { src: 'assets/logo-dark.png',  name: 'imageName.png', size: '39 KB' },
+    white: { src: 'assets/logo-white.png', name: 'imageName.png', size: '39 KB' },
+    color: { src: 'assets/logo-color.png', name: 'imageName.png', size: '39 KB' },
+  };
+  // the placeholder logos a shop starts with on first entry (Figma 5709:235735)
+  const EXAMPLE = {
+    dark:  { src: 'assets/logo-example-dark.png',  name: 'imageName.png', size: '39 KB', example: true },
+    white: { src: 'assets/logo-example-white.png', name: 'imageName.png', size: '39 KB', example: true },
+  };
+  const files = { dark: { ...EXAMPLE.dark }, white: { ...EXAMPLE.white } };   // first entry starts with the example logos       // the registered image per version
+  // the logo a slot actually shows: the pick if registered, else the other version, else null (→ shop name as text)
+  const effectiveLogo = (slot) => {
+    const pick = logos[slot], other = pick === 'dark' ? 'white' : 'dark';
+    return uploaded[pick] ? pick : uploaded[other] ? other : null;
+  };
+  const logoInner = (slot) => {
+    const v = effectiveLogo(slot);
+    return v ? `<img src="${files[v].src}" alt="${SHOP_NAME}">` : '';   // no logo registered → the header shows no logo at all
+  };
+  const logoImg = (slot) => `<span class="sf-logo" data-logo-slot="${slot}">${logoInner(slot)}</span>`;
+  const desktopHeader = ({ cls = '', bg = '', logo = 'base', current = '' } = {}) => `
+    <div class="sf-header ${cls}"${bg ? ` style="background-image:url(assets/${bg})"` : ''}>
+      <div class="sf-nav">${items(NAV, current)}</div>
+      <div class="sf-nav">${items(UTIL, current)}</div>
+      ${logoImg(logo)}
+    </div>`;
+  const mobileHeader = ({ cls = '', bg = '', logo = 'base' } = {}) => `
+    <div class="sfm-header ${cls}"${bg ? ` style="background-image:url(assets/${bg})"` : ''}>
+      <div class="tap">Menu</div>
+      <div class="tap end">Bag [0]</div>
+      ${logoImg(logo)}
+    </div>`;
+  // typed: the field holds a query with the caret after it (search open); otherwise the placeholder
+  const field = (cls, focused, typed = '') => `
+    <div class="${cls}${focused ? ' focused' : ''}">
+      <span class="icon"><img src="assets/m-search.svg" alt=""></span>
+      ${typed ? `<span class="typed">${typed}<span class="caret"></span></span>` : `${focused ? '<span class="caret"></span>' : ''}
+      <span class="ph">검색어를 입력하세요</span>`}
+    </div>`;
+  const mobileScreen = (body) => `
+    <div class="sfm-screen">
+      <div class="sfm-open-header">
+        <div class="navbtn">Close</div>
+        ${logoImg('base')}
+        <div class="navbtn end">Bag (0)</div>
+      </div>
+      <div class="sfm-body">${body}</div>
+    </div>`;
+  const mobileDepth1 = (focused, typed = '') => mobileScreen(`
+    <div>
+      <div class="sfm-search">${field('sfm-field', focused, typed)}</div>
+      ${focused ? '' : `<div class="sfm-menu">${NAV.map((t, i) => `<div class="d1"><span>${t}</span>${i === 0 ? '<img src="assets/m-chevron-right.svg" alt="">' : ''}</div>`).join('')}</div>`}
+    </div>
+    ${focused ? '' : '<div class="sfm-util"><div>Sign in</div></div>'}`);
+  const mobileDepth2 = () => mobileScreen(`
+    <div>
+      <div class="sfm-search">${field('sfm-field', false)}</div>
+      <div class="sfm-menu">
+        <div class="back"><img src="assets/m-chevron-left.svg" alt=""><span>Shop</span></div>
+        ${SUB.map(t => `<div class="d2">${t}</div>`).join('')}
+      </div>
+    </div>`);
+
+  const frame = (kind, html, raised) => `<div class="frame ${kind} sf${raised ? ' raised' : ''}">${html}</div>`;
+  const STATES = {
+    'default':       () => frame('desktop', desktopHeader()) + frame('mobile', mobileHeader()),
+    'overlap-dark':  () => frame('desktop', desktopHeader({ cls: 'overlap on-dark', bg: 'checker-dark-desktop.png', logo: 'overlapDark' }))
+                         + frame('mobile', mobileHeader({ cls: 'overlap on-dark', bg: 'checker-dark-mobile.png', logo: 'overlapDark' })),
+    'overlap-light': () => frame('desktop', desktopHeader({ cls: 'overlap', bg: 'checker-light-desktop.png', logo: 'overlapLight' }))
+                         + frame('mobile', mobileHeader({ cls: 'overlap', bg: 'checker-light-mobile.png', logo: 'overlapLight' })),
+    'scrolled':      () => frame('desktop', desktopHeader()) + frame('mobile', mobileHeader()),
+    'menu-open':     () => frame('desktop', desktopHeader({ cls: 'is-open', current: 'Shop' })
+                           + `<div class="sf-expanded">${SUB.map(t => `<div class="sf-sub">${t}</div>`).join('')}</div>`, true)
+                         + frame('mobile', mobileDepth1(false), true) + frame('mobile', mobileDepth2(), true),
+    'search-open':   () => frame('desktop', desktopHeader()
+                           + `<div class="sf-searchbar">${field('sf-field', false, SEARCH.query)}</div>`
+                           + `<div class="sf-results"><div class="label">검색 결과</div><div>${SEARCH.results.map((t, i) => `<div class="item${i === 0 ? ' matched' : ''}">${t}</div>`).join('')}</div></div>`, true)
+                         + frame('mobile', mobileDepth1(false, SEARCH.query), true),
+  };
+  /* ── state list ── */
+  const LABELS = {
+    'default': '첫 섹션과 겹치지 않을 때', 'overlap-dark': '어두운 배경 위', 'overlap-light': '밝은 배경 위',
+    'scrolled': '스크롤 시', 'menu-open': '메뉴 열림', 'search-open': '검색창 열림',
+  };
+  const TALL = { 'menu-open': true, 'search-open': true };
+  const framesOf = (key) => `<div class="frames" data-state="${key}">${STATES[key]()}</div>`;
+  // row with a sticky label column on the left
+  const row = (key, { sub = false, frames = framesOf(key) } = {}) => `
+    <div class="state-row">
+      <div class="state-label${sub ? ' sub' : ''}${TALL[key] ? ' top' : ''}"><span>${LABELS[key]}</span></div>
+      ${frames}
+    </div>`;
+  // follows Figma 5733:243344: grey title bar per section, labels in a left column
+  const stateList = () => `
+      <section class="state-section"><div class="state-bar">페이지 최상단</div>
+        ${row('default')}
+        <div class="state-group"><div class="group-label">첫 섹션과 겹칠 때</div>${row('overlap-dark', { sub: true })}${row('overlap-light', { sub: true })}</div>
+      </section>
+      <section class="state-section"><div class="state-bar">페이지 스크롤</div>${row('scrolled')}</section>
+      <section class="state-section"><div class="state-bar">메뉴 · 검색창 열림</div>${row('menu-open')}${row('search-open')}</section>`;
+  const canvasInner = document.getElementById('canvas-inner');
+  function renderVariant() {
+    canvasInner.innerHTML = stateList();
+    canvasInner.dataset.variant = 'a';
+    // label rows are vertically centred against the frame's native height
+    canvasInner.querySelectorAll('.state-row').forEach(r => {
+      const f = r.querySelector('.frame.desktop .sf-header');
+      r.querySelector('.state-label').style.setProperty('--row-h', ((f && f.offsetHeight) || 63) + 'px');
+    });
+  }
+  renderVariant();
+
+  /* ── zoom ── */
+  const canvas = document.getElementById('canvas');
+  // the title bar spans the visible canvas width, whatever the zoom
+  new ResizeObserver(() => canvasInner.style.setProperty('--canvas-w', canvas.clientWidth + 'px')).observe(canvas);
+  const root = document.documentElement;
+  const valueBtn = document.getElementById('zoom-value');
+  const fitBtn = document.getElementById('zoom-fit');
+  const outBtn = document.getElementById('zoom-out');
+  const inBtn = document.getElementById('zoom-in');
+  const MIN = 0.1, MAX = 2;
+  const STEPS = [0.1, 0.15, 0.2, 0.25, 0.33, 0.4, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2];
+  const LABEL_W = 176, PAD = 32;
+  let zoom = 0.4, fitMode = true;
+
+  // largest zoom at which desktop + mobile sit side by side without horizontal scroll
+  // (the 2-depth mobile menu in the "메뉴 열림" row continues to the right, as in the spec)
+  function fitZoom() {
+    const avail = canvas.clientWidth - PAD * 2 - LABEL_W;
+    // row width = 1920z + 390z + one gap of (56z + 12)
+    const z = (avail - 12) / (1920 + 390 + 56);
+    return Math.min(1, Math.max(MIN, z));
+  }
+  function apply(z, anchor) {
+    z = Math.min(MAX, Math.max(MIN, z));
+    const ratio = z / zoom;
+    // keep the point under the cursor (or the viewport centre) in place
+    const ax = anchor ? anchor.x : canvas.clientWidth / 2;
+    const ay = anchor ? anchor.y : canvas.clientHeight / 2;
+    const fx = LABEL_W + PAD; // labels don't scale, frames start after them
+    const sx = canvas.scrollLeft, sy = canvas.scrollTop;
+    zoom = z;
+    root.style.setProperty('--zoom', z);
+    if (anchor !== null) {
+      canvas.scrollLeft = Math.max(0, (sx + ax - fx) * ratio - (ax - fx));
+      canvas.scrollTop = (sy + ay) * ratio - ay;
+    }
+    valueBtn.textContent = Math.round(z * 100) + '%';
+    outBtn.disabled = z <= MIN + 1e-6;
+    inBtn.disabled = z >= MAX - 1e-6;
+    fitBtn.setAttribute('aria-pressed', String(fitMode));
+  }
+  function setZoom(z, anchor) { fitMode = false; apply(z, anchor); }
+  function fit() { fitMode = true; apply(fitZoom(), null); canvas.scrollLeft = 0; }
+  function step(dir) {
+    const next = dir > 0 ? STEPS.find(s => s > zoom + 0.005) : [...STEPS].reverse().find(s => s < zoom - 0.005);
+    if (next) setZoom(next);
+  }
+  outBtn.addEventListener('click', () => step(-1));
+  inBtn.addEventListener('click', () => step(1));
+  valueBtn.addEventListener('click', () => setZoom(1));
+  fitBtn.addEventListener('click', fit);
+
+  // ⌘/Ctrl + wheel and trackpad pinch
+  canvas.addEventListener('wheel', e => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    const r = canvas.getBoundingClientRect();
+    setZoom(zoom * Math.exp(-e.deltaY * 0.01), { x: e.clientX - r.left, y: e.clientY - r.top });
+  }, { passive: false });
+
+  // keyboard: ⌘/Ctrl with + − 0 1
+  window.addEventListener('keydown', e => {
+    if (!(e.metaKey || e.ctrlKey) || currentView !== 'states') return;
+    if (e.key === '=' || e.key === '+') { e.preventDefault(); step(1); }
+    else if (e.key === '-') { e.preventDefault(); step(-1); }
+    else if (e.key === '0') { e.preventDefault(); setZoom(1); }
+    else if (e.key === '1') { e.preventDefault(); fit(); }
+  });
+
+  // drag to pan (space-less: drag on empty canvas / frames)
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.pointerType === 'touch') return;
+    drag = { x: e.clientX, y: e.clientY, l: canvas.scrollLeft, t: canvas.scrollTop, moved: false };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true; canvas.classList.add('grabbing');
+    canvas.scrollLeft = drag.l - dx; canvas.scrollTop = drag.t - dy;
+  });
+  window.addEventListener('pointerup', () => { drag = null; canvas.classList.remove('grabbing'); });
+
+  /* ── 실제 화면 ── */
+  const real = document.getElementById('real');
+  // Each device shows the main page with a live header: transparent over the (dark) hero at the
+  // very top, solid once scrolled, and openable (desktop: Shop, mobile: Menu / Close).
+  const act = (html, label, name) => html.replace(new RegExp(`(class="[^"]*")>${label}<`), `$1 data-act="${name}">${label}<`);
+  // 메인: the header overlaps the (dark) first section. 상품 목록: it doesn't, so the header is always solid.
+  const PAGES = {
+    main: { label: '메인', icon: 'icon-home.svg', overlap: true, desktop: ['page-main-desktop.png', -63], mobile: ['page-main-mobile.png', -114] },
+    list: { label: '상품 목록', icon: 'icon-product.svg', overlap: false, desktop: ['page-list-desktop.png', 0], mobile: ['page-list-mobile.png', 0] },
+  };
+  let page = 'main';
+  const liveDevices = [];
+  real.querySelectorAll('.device').forEach(el => {
+    const kind = el.dataset.device, head = el.querySelector('.live-head');
+    const st = { scrolled: false, open: false };
+    const render = () => {
+      const top = PAGES[page].overlap && !st.scrolled && !st.open ? { cls: 'overlap on-dark', logo: 'overlapDark' } : {};
+      if (kind === 'desktop') {
+        head.innerHTML = st.open
+          ? act(desktopHeader({ cls: 'is-open', current: 'Shop' }), 'Shop', 'toggle') + `<div class="sf-expanded">${SUB.map(t => `<div class="sf-sub">${t}</div>`).join('')}</div>`
+          : act(desktopHeader(top), 'Shop', 'toggle');
+      } else {
+        head.innerHTML = st.open ? act(mobileDepth1(false), 'Close', 'toggle') : act(mobileHeader(top), 'Menu', 'toggle');
+        el.style.overflowY = st.open ? 'hidden' : '';
+      }
+      el.dataset.headerState = st.open ? 'open' : st.scrolled ? 'scrolled' : 'top';
+    };
+    el.addEventListener('scroll', () => { const v = el.scrollTop > 0; if (v !== st.scrolled) { st.scrolled = v; render(); } });
+    head.addEventListener('click', e => { if (e.target.closest('[data-act]')) { st.open = !st.open; render(); } });
+    liveDevices.push(() => {
+      const [src, offset] = PAGES[page][kind], img = el.querySelector('.live-page img');
+      img.src = 'assets/' + src; img.style.marginTop = offset + 'px';
+      st.open = false; st.scrolled = false; el.scrollTop = 0;
+      render();
+    });
+  });
+  const pageBtn = document.getElementById('page-selector'), pageMenu = document.getElementById('page-menu');
+  const togglePageMenu = (open) => { pageMenu.hidden = !open; pageBtn.setAttribute('aria-expanded', String(open)); };
+  function setPage(name) {
+    page = name;
+    pageBtn.querySelector('img').src = 'assets/' + PAGES[page].icon;
+    pageBtn.querySelector('span').textContent = PAGES[page].label;
+    pageMenu.innerHTML = Object.entries(PAGES).map(([k, pg]) =>
+      `<button type="button" role="menuitemradio" aria-checked="${k === page}" data-page-key="${k}"><img src="assets/${pg.icon}" alt="">${pg.label}</button>`).join('');
+    liveDevices.forEach(fn => fn());
+  }
+  pageBtn.addEventListener('click', () => togglePageMenu(pageMenu.hidden));
+  pageMenu.addEventListener('click', e => { const b = e.target.closest('[data-page-key]'); if (b) { setPage(b.dataset.pageKey); togglePageMenu(false); } });
+  document.addEventListener('click', e => { if (!e.target.closest('.page-picker')) togglePageMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') togglePageMenu(false); });
+  setPage('main');
+  function layoutReal() {
+    const z = Math.min(1, (real.clientWidth - 64 - 24) / (1920 + 390));
+    real.style.setProperty('--real-zoom', z);
+  }
+
+  /* ── panel tabs ── */
+  const tabs = document.querySelectorAll('.tab[data-tab]');
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+    document.querySelectorAll('.panel-body').forEach(b => { b.hidden = b.dataset.panel !== tab.dataset.tab; });
+    if (tab.dataset.tab === 'logo') document.querySelector('.preview-title [data-view="real"]').click();
+  }));
+
+  /* ── 디자인 tab: list ↔ sub-page ── */
+  const showDesignPage = (name) => document.querySelectorAll('.design-page').forEach(pg => { pg.hidden = pg.dataset.page !== name; });
+  document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => showDesignPage(b.dataset.open)));
+  document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => showDesignPage('list')));
+  // entering the 디자인 tab always starts from its list, not the sub-page left open last time
+  document.querySelector('.tab[data-tab="design"]').addEventListener('click', () => showDesignPage('list'));
+
+  /* ── logo settings ── */
+  const VARIANT_LABEL = { dark: '밝은 배경용 로고', white: '어두운 배경용 로고' };
+  const notice = document.getElementById('logo-notice');
+  const CARD = {
+    white: { title: '어두운 배경용 로고', desc: '밝은 색상의 로고를 권장해요.' },
+    dark:  { title: '밝은 배경용 로고', desc: '어두운 색상의 로고를 권장해요.' },
+  };
+  const cardsEl = document.getElementById('logo-cards'), fileInput = document.getElementById('logo-file');
+  const esc = (t) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function renderCards() {
+    cardsEl.innerHTML = ['dark', 'white'].map(v => {
+      const other = v === 'dark' ? 'white' : 'dark', f = files[v];
+      const body = uploaded[v] ? `
+        <div class="image"><img src="${f.src}" alt="${CARD[v].title} 미리보기">
+          <button type="button" class="edit" data-logo-act="pick" aria-label="${CARD[v].title} 변경"><img src="assets/icon-edit.svg" alt=""></button></div>
+        <div class="info"><div class="file"><span>${esc(f.name)}</span><small>${esc(f.size)}</small></div>
+          <div class="acts"><button type="button" data-logo-act="pick">변경</button><button type="button" class="danger" data-logo-act="remove">삭제</button></div></div>` : `
+        <button type="button" class="image" data-logo-act="restore"><span class="plus"></span>로고 업로드</button>
+        <div class="info hint">${uploaded[other] ? `등록하지 않으면 ${CARD[other].title}가 대신 표시돼요.` : '등록하지 않으면 헤더에 로고가 표시되지 않아요.'}</div>`;
+      return `<section class="logo-card" data-version="${v}"><div class="title"><h3>${CARD[v].title}</h3><p>${CARD[v].desc}</p></div>${body}</section>`;
+    }).join('');
+  }
+  const protoSelect = document.getElementById('proto-logos');
+  let pickFor = null;
+  cardsEl.addEventListener('click', e => {
+    const btn = e.target.closest('[data-logo-act]'); if (!btn) return;
+    const v = btn.closest('.logo-card').dataset.version;
+    if (btn.dataset.logoAct === 'remove') { uploaded[v] = false; protoSelect.value = 'custom'; syncLogos(); }
+    else if (btn.dataset.logoAct === 'restore') { uploaded[v] = true; protoSelect.value = 'custom'; syncLogos(); }   // prototype: brings back the logo that was there
+    // prototype: changing an example logo swaps in the shop's own logo, without the file picker
+    else if (files[v].example) { files[v] = { ...SAMPLE[v] }; protoSelect.value = 'custom'; syncLogos(); }
+    else { pickFor = v; fileInput.value = ''; fileInput.click(); }
+  });
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0]; if (!file || !pickFor) return;
+    const kb = file.size / 1024;
+    files[pickFor] = { src: URL.createObjectURL(file), name: file.name, size: kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(kb))} KB` };
+    uploaded[pickFor] = true; protoSelect.value = 'custom'; pickFor = null;
+    syncLogos();
+  });
+  const protoBtn = document.getElementById('proto-btn'), protoMenu = document.getElementById('proto-menu');
+  const toggleProtoMenu = (open) => { protoMenu.hidden = !open; protoBtn.setAttribute('aria-expanded', String(open)); };
+  function syncProto() {
+    const opts = [...protoSelect.options];
+    protoBtn.querySelector('span').textContent = opts.find(o => o.value === protoSelect.value).textContent;
+    protoMenu.innerHTML = opts.filter(o => !o.hidden).map(o =>
+      `<button type="button" role="menuitemradio" aria-checked="${o.value === protoSelect.value}" data-proto="${o.value}">${o.textContent}</button>`).join('');
+  }
+  protoBtn.addEventListener('click', () => toggleProtoMenu(protoMenu.hidden));
+  protoMenu.addEventListener('click', e => {
+    const b = e.target.closest('[data-proto]'); if (!b) return;
+    protoSelect.value = b.dataset.proto;
+    protoSelect.dispatchEvent(new Event('change'));
+    toggleProtoMenu(false); protoBtn.focus();
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.proto-state')) toggleProtoMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleProtoMenu(false); });
+  notice.addEventListener('click', e => { if (e.target.closest('[data-go-logo]')) document.querySelector('.tab[data-tab="logo"]').click(); });
+  function syncLogos() {
+    renderCards();
+    syncProto();
+    document.querySelectorAll('.logo-option .thumb img').forEach(img => { img.src = files[img.closest('.logo-option').querySelector('input').value].src; });
+    // preview
+    document.querySelectorAll('[data-logo-slot]').forEach(el => { el.innerHTML = logoInner(el.dataset.logoSlot); });
+    // choices: an unregistered version can't be picked; the shown selection is what is actually applied
+    const count = uploaded.dark + uploaded.white;
+    document.querySelectorAll('[data-needs-logo]').forEach(g => { g.hidden = count === 0; });
+    document.querySelectorAll('.logo-settings input[type="radio"]').forEach(input => {
+      const slot = input.name.replace('logo-', '');
+      input.disabled = !uploaded[input.value];
+      input.checked = effectiveLogo(slot) === input.value;
+      input.closest('.logo-option').classList.toggle('disabled', input.disabled);
+      input.closest('.logo-option').querySelector('.cap').innerHTML = VARIANT_LABEL[input.value] + (input.disabled ? ' 없음' : '');
+    });
+    // notice
+    const GO = `<button type="button" class="go" data-go-logo>로고 등록하기<img src="assets/icon-chevron-right-16.svg" alt=""></button>`;
+    notice.hidden = count === 2;
+    document.querySelector('.logo-intro').hidden = count === 0;
+    if (count === 1) {
+      const have = uploaded.dark ? 'dark' : 'white', miss = uploaded.dark ? 'white' : 'dark';
+      const where = miss === 'white' ? '어두운 배경' : '밝은 배경';
+      notice.innerHTML = `<div><strong>${VARIANT_LABEL[miss]}가 없어요</strong>모든 상태에 ${VARIANT_LABEL[have]}가 표시돼요.<br>${where} 위에서는 잘 보이지 않을 수 있어요.</div>${GO}`;
+    } else if (count === 0) {
+      notice.innerHTML = `<div><strong>등록된 로고가 없어요</strong>헤더에 로고가 표시되지 않아요.<br>로고 탭에서 로고를 등록해 주세요.</div>${GO}`;
+    }
+  }
+  document.querySelectorAll('.logo-settings input[type="radio"]').forEach(input => input.addEventListener('change', () => {
+    const slot = input.name.replace('logo-', '');
+    logos[slot] = input.value;
+    syncLogos();
+    highlightLogos(slot);
+  }));
+  // briefly ring every logo in the preview that the changed option applies to
+  function highlightLogos(slot) {
+    const hits = [...document.querySelectorAll(`.preview [data-logo-slot="${slot}"]`)].filter(el => el.querySelector('img') && el.getClientRects().length);
+    hits.forEach(el => {
+      el.classList.remove('is-highlighted'); void el.offsetWidth;   // restart the animation on repeated changes
+      el.classList.add('is-highlighted');
+      el.addEventListener('animationend', () => el.classList.remove('is-highlighted'), { once: true });
+    });
+    // 상태별 보기: bring the first affected row into view if it is scrolled out
+    const first = hits.find(el => canvas.contains(el));
+    if (first) {
+      const r = first.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+      if (r.top < c.top + 8 || r.bottom > c.bottom - 8) canvas.scrollBy({ top: r.top - c.top - c.height / 3, behavior: 'smooth' });
+    }
+  }
+  // logos are registered elsewhere in the builder; this switch only simulates that state for the prototype
+  document.getElementById('proto-logos').addEventListener('change', e => {
+    const v = e.target.value;
+    uploaded.dark = v === 'both' || v === 'dark' || v === 'color' || v === 'example';
+    uploaded.white = v === 'both' || v === 'white' || v === 'example';
+    files.dark = { ...(v === 'example' ? EXAMPLE.dark : v === 'color' ? SAMPLE.color : SAMPLE.dark) };
+    files.white = { ...(v === 'example' ? EXAMPLE.white : SAMPLE.white) };
+    syncLogos();
+  });
+  syncLogos();
+
+  /* ── view switch ── */
+  let currentView = 'states';
+  const views = { states: document.getElementById('view-states'), real: document.getElementById('view-real') };
+  document.querySelectorAll('.preview-title .segmented button').forEach(btn => btn.addEventListener('click', () => {
+    currentView = btn.dataset.view;
+    document.querySelectorAll('.preview-title .segmented button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    Object.entries(views).forEach(([k, el]) => { el.hidden = k !== currentView; });
+    document.getElementById('preview-desc').textContent = currentView === 'real'
+      ? '직접 조작하며 헤더가 어떻게 동작하는지 확인해 보세요.' : '다양한 상황에서 헤더가 어떻게 보이는지 확인해 보세요.';
+    currentView === 'real' ? layoutReal() : (fitMode && fit());
+  }));
+
+  new ResizeObserver(() => {
+    if (currentView === 'real') layoutReal();
+    else if (fitMode) fit();
+  }).observe(document.querySelector('.preview'));
+
+  fit();
+})();
+
+  // first entry opens on the 로고 tab (which also shows 실제 화면), as in Figma 5709:235735
+  document.querySelector('.tab[data-tab="logo"]').click();
+</script>
+</body>
+</html>
