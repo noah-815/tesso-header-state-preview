@@ -194,7 +194,7 @@
     display: flex; align-items: center; justify-content: center;
   }
   .logo-card button.image { cursor: pointer; flex-direction: column; gap: 6px; font-weight: 500; }
-  .logo-card .plus { width: 20px; height: 20px; background: currentColor; -webkit-mask: url(assets/icon-plus.svg) center / contain no-repeat; mask: url(assets/icon-plus.svg) center / contain no-repeat; }
+  .logo-card .plus { width: 20px; height: 20px; }   /* inline SVG, not a CSS mask: a mask image is blocked when the page is opened as a local file */
   .logo-card .info { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 11px 0 15px; }
   .logo-card .file { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
   .logo-card .file span { overflow: hidden; text-overflow: ellipsis; }
@@ -866,7 +866,7 @@
           <button type="button" class="edit" data-logo-act="pick" aria-label="${CARD[v].title} 변경"><img src="assets/icon-edit.svg" alt=""></button></div>
         <div class="info"><div class="file"><span>${esc(f.name)}</span><small>${esc(f.size)}</small></div>
           <div class="acts"><button type="button" data-logo-act="pick">변경</button><button type="button" class="danger" data-logo-act="remove">삭제</button></div></div>` : `
-        <button type="button" class="image" data-logo-act="restore"><span class="plus"></span>로고 업로드</button>
+        <button type="button" class="image" data-logo-act="restore"><svg class="plus" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10.5003 3.99708C10.5003 3.62889 10.2018 3.33041 9.83359 3.33041C9.4654 3.33041 9.16692 3.62889 9.16692 3.99708V9.16374L4.00033 9.16374C3.63214 9.16374 3.33367 9.46222 3.33367 9.83041C3.33367 10.1986 3.63214 10.4971 4.00033 10.4971H9.16692V16C9.16692 16.3682 9.4654 16.6667 9.83359 16.6667C10.2018 16.6667 10.5003 16.3682 10.5003 16V10.4971H15.9999C16.3681 10.4971 16.6666 10.1986 16.6666 9.83041C16.6666 9.46222 16.3681 9.16374 15.9999 9.16374H10.5003V3.99708Z" fill="currentColor"/></svg>로고 업로드</button>
         <div class="info hint">${uploaded[other] ? `등록하지 않으면 ${CARD[other].title}가 대신 표시돼요.` : '등록하지 않으면 헤더에 로고가 표시되지 않아요.'}</div>`;
       return `<section class="logo-card" data-version="${v}"><div class="title"><h3>${CARD[v].title}</h3><p>${CARD[v].desc}</p></div>${body}</section>`;
     }).join('');
