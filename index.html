@@ -54,7 +54,7 @@
   .topbar h1 { font-size: 16px; line-height: 24px; font-weight: 700; }
   .topbar .btns { display: flex; gap: 6px; }
   /* prototype only: switches between the two editor proposals (separate files) */
-  .version-switch { margin: 0 16px 0 0; display: flex; height: 36px; padding: 4px; border-radius: 8px; background: var(--bg-03); }
+  .version-switch { margin: 0 16px 0 auto; display: flex; height: 36px; padding: 4px; border-radius: 8px; background: var(--bg-03); }
   .version-switch a { display: flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 6px; color: var(--text-quaternary); text-decoration: none; white-space: nowrap; }
   .version-switch a[aria-current="page"] { background: var(--bg-01); color: var(--text-primary); font-weight: 500; box-shadow: 0 1px .5px #414e6114, 0 2px 4px #414e6129; }
   .version-switch a:focus-visible { outline: 2px solid #2f6fed; outline-offset: 1px; }
@@ -478,13 +478,6 @@
 
 <header class="topbar">
   <h1>헤더 편집</h1>
-  <div class="set-switch" role="group" aria-label="헤더 디자인">
-    <span>헤더 디자인</span>
-    <div class="seg">
-      <button type="button" data-header-set="5A" aria-pressed="true">Set 5 + A</button>
-      <button type="button" data-header-set="8L" aria-pressed="false">Set 8 + L</button>
-    </div>
-  </div>
   <nav class="version-switch" aria-label="에디터 안 전환">
     <a href="index.html" aria-current="page">기본 안</a>
     <a href="single-logo.html">Appendix 안</a>
@@ -640,7 +633,8 @@
   // which storefront header design the preview shows: '5A' = Set 5 (desktop) + Set A (mobile), text header that turns
   // transparent over the first section; '8L' = Set 8 + Set L, a white card floating over the page
   let headerSet = '5A';
-  try { if (localStorage.getItem('hsp-header-set') === '8L') headerSet = '8L'; } catch (e) {}
+  // the switch for this is out of the top bar for now, so the preview always shows Set 5 + A; the Set 8 + L
+  // rendering below stays in place for when the switch comes back
   document.body.dataset.headerSet = headerSet;
   const is8L = () => headerSet === '8L';
   const ICON = {
