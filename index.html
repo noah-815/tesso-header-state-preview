@@ -6,7 +6,7 @@
 <title>헤더 편집 · 상태별 보기</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Work+Sans:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300..700&family=Inter:wght@300..700&family=Noto+Sans+KR:wght@300..700&family=Noto+Serif+KR:wght@300..700&family=Playfair+Display:wght@400..700&family=Work+Sans:wght@300..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
   :root {
@@ -28,7 +28,7 @@
     --header-bg: #fff;
     --header-fg: #111;
     --header-fg-secondary: #6b6b6b;
-    --header-border: #1111111a;
+    --header-border: #1111111a;   /* the rest of the header's colours are set on .preview by applyColors() */
     /* state view */
     --zoom: 0.4;
     --label-w: 176px;
@@ -51,13 +51,8 @@
     padding: 6px 12px 6px 24px;
     background: var(--bg-01); border-bottom: 1px solid var(--sep-10);
   }
-  .topbar h1 { font-size: 16px; line-height: 24px; font-weight: 700; }
+  .topbar h1 { font-size: 16px; line-height: 24px; font-weight: 700; white-space: nowrap; }
   .topbar .btns { display: flex; gap: 6px; }
-  /* prototype only: switches between the two editor proposals (separate files) */
-  .version-switch { margin: 0 16px 0 auto; display: flex; height: 36px; padding: 4px; border-radius: 8px; background: var(--bg-03); }
-  .version-switch a { display: flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 6px; color: var(--text-quaternary); text-decoration: none; white-space: nowrap; }
-  .version-switch a[aria-current="page"] { background: var(--bg-01); color: var(--text-primary); font-weight: 500; box-shadow: 0 1px .5px #414e6114, 0 2px 4px #414e6129; }
-  .version-switch a:focus-visible { outline: 2px solid #2f6fed; outline-offset: 1px; }
   .btn {
     position: relative; overflow: hidden;
     display: inline-flex; align-items: center; justify-content: center; gap: 4px;
@@ -73,6 +68,14 @@
   .btn.sm { font-size: 12px; line-height: 18px; }
   .btn.text { height: 32px; padding: 6px 12px 6px 8px; color: var(--text-quaternary); }
   .btn.block { width: 100%; }
+  /* confirm dialog (Figma Builder 6472:88945, 6472:93740) */
+  .confirm { width: 400px; margin: auto; padding: 32px 20px 24px; border: 0; border-radius: 12px; background: var(--bg-01); color: var(--text-primary); text-align: center; box-shadow: 0 0 1px #414e6114, 0 16px 64px #414e6129; }
+  .confirm::backdrop { background: rgb(0 0 0 / .4); }
+  .confirm h2 { margin: 0 4px 8px; font-size: 18px; line-height: 24px; font-weight: 700; }
+  .confirm p { margin: 0 4px 32px; font-size: 16px; line-height: 24px; color: var(--text-tertiary); }
+  .confirm-btns { display: flex; gap: 12px; }
+  .confirm .btn { flex: 1; height: 48px; padding: 0 24px; border-radius: 8px; background: #eff1f4; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .confirm .btn.danger { background: #e5261c; color: #fff; }
   :focus-visible { outline: 2px solid #2f6fed; outline-offset: 2px; }
 
   .panel {
@@ -92,7 +95,7 @@
   .panel-list { flex: 1; overflow-y: auto; padding: 24px 20px; display: flex; flex-direction: column; gap: 8px; }
   .list-item {
     position: relative; overflow: hidden; width: 100%;
-    display: flex; align-items: center; gap: 4px; padding: 10px;
+    display: flex; align-items: center; gap: 4px; padding: 9px;   /* + 1px border = 10 */
     border: 1px solid var(--sep-10); border-radius: 6px; text-align: left;
   }
   .list-item::after { content: ''; position: absolute; inset: -1px; background: var(--gray-1100); opacity: 0; transition: opacity .12s; pointer-events: none; }
@@ -129,16 +132,34 @@
   .logo-option:hover .card { border-color: var(--sep-16); }
   .logo-option input:checked + .card { border-color: var(--gray-1100); box-shadow: inset 0 0 0 1px var(--gray-1100); }
   .logo-option input:focus-visible + .card { outline: 2px solid #2f6fed; outline-offset: 2px; }
-  .logo-option .thumb {
+  .logo-option .thumb, .logo-single .thumb {
     display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 4px; overflow: hidden;
     background: url(assets/thumb-checker-light.png) center / cover no-repeat;
   }
-  .logo-option .thumb.dark { background-image: url(assets/thumb-checker-dark.png); }
-  .logo-option .thumb img { width: 67px; height: 19px; object-fit: contain; }
+  .logo-option .thumb.dark, .logo-single .thumb.dark { background-image: url(assets/thumb-checker-dark.png); }
+  .logo-option .thumb img, .logo-single .thumb img { width: 67px; height: 19px; object-fit: contain; }
   .logo-option .cap { display: block; margin-top: 6px; text-align: center; color: var(--text-tertiary); }
   .logo-option input:checked + .card .cap { color: var(--text-primary); font-weight: 500; }
 
   .logo-group[hidden] { display: none; }
+  /* a header that can't overlap has a single choice, so it needs no heading */
+  .logo-group.plain h3, .logo-group.plain > p { display: none; }
+  .logo-group.plain .logo-field { margin-top: 0; }
+  /* Appendix: these cards show the header's own background instead of the checker (Figma Builder 6472:133444) */
+  .logo-settings.real-bg :is(#logo-base .logo-option, #logo-single) .thumb { border: 1px solid var(--sep-10); background: linear-gradient(var(--thumb-bg), var(--thumb-bg)) #fff; }
+  /* the switch is offered only where those cards are on screen */
+  .proto-plan { display: none; align-items: center; justify-content: space-between; margin-bottom: 6px; color: var(--text-primary); }
+  .panel:has([data-panel="design"]:not([hidden]) :is([data-page="size"], [data-page="text"]):not([hidden])) .proto-plan { display: flex; }
+  .proto-bg { display: none; align-items: center; justify-content: space-between; margin-bottom: 6px; color: var(--text-primary); cursor: pointer; }
+  .panel:has([data-panel="design"]:not([hidden]) [data-page="logo"]:not([hidden]) .logo-settings > :is(#logo-base, #logo-single):not([hidden])) .proto-bg { display: flex; }
+  /* only one logo registered (Figma Builder 6531:143025) */
+  .logo-single { margin-top: 4px; display: flex; align-items: center; gap: 24px; padding: 8px 8px 8px 16px; border: 1px solid var(--sep-10); border-radius: 8px; background: var(--bg-01); }
+  .logo-single[hidden] { display: none; }
+  .logo-single .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .logo-single strong { font-weight: 500; }
+  .logo-single small { font-size: 11px; line-height: 14px; color: var(--text-quaternary); }
+  .logo-single .thumb { flex: none; width: 121px; }
+  .logo-single:not([hidden]) + .logo-notice { margin-top: -8px; }   /* 24 gap - 8 = 16 */
   .proto-state {
     flex: none; padding: 12px 20px 16px; border-top: 1px dashed var(--sep-16); background: var(--bg-02);
     display: flex; flex-direction: column; gap: 6px; color: var(--text-quaternary);
@@ -159,7 +180,10 @@
     background: var(--bg-01); box-shadow: var(--shadow-03); color: var(--text-primary);
   }
   .proto-menu[hidden] { display: none; }
+  .proto-menu p { margin-top: 4px; padding: 10px 8px 4px; border-top: 1px solid var(--sep-10); color: var(--text-quaternary); }
   .proto-menu button { width: 100%; padding: 7px 8px; border-radius: 6px; text-align: left; }
+  /* the logo shapes are for trying out sizes, so they are listed only in 크기 및 폰트 (and its text page) */
+  .panel:not(:has([data-panel="design"]:not([hidden]) :is([data-page="size"], [data-page="text"]):not([hidden]))) .shape-test { display: none; }
   .proto-menu button:hover { background: var(--bg-02); }
   .proto-menu button[aria-checked="true"] { font-weight: 500; background: var(--bg-03); }
   .logo-notice { padding: 16px; border-radius: 8px; background: var(--bg-02); color: var(--text-quaternary); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -171,15 +195,12 @@
   /* the panel scrolls, but never shows a scrollbar */
   .panel, .panel * { scrollbar-width: none; }
   .panel ::-webkit-scrollbar { display: none; }
-  .logo-option.disabled, .logo-option.disabled input { cursor: not-allowed; }
-  .logo-option.disabled .card { height: 100%; background: var(--bg-02); border-style: dashed; display: flex; flex-direction: column; justify-content: flex-end; }
-  .logo-option.disabled .thumb { background: #e0e2e6; }
-  .logo-option.disabled .thumb img { display: none; }
-  .logo-option.disabled .cap { font-weight: 500; color: #99a0aa; }
   .logo-options { align-items: stretch; }
   /* 로고 탭: 로고 등록 카드 (Figma 5709:236648) */
   .logo-reg { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
   .logo-reg > p { color: var(--text-quaternary); }
+  .text-link { padding: 0; font: inherit; color: inherit; text-decoration: underline; text-underline-position: from-font; text-decoration-skip-ink: none; }   /* Figma Builder 5709:235280 */
+  .text-link:hover { color: var(--text-primary); }
   .logo-cards { display: flex; flex-direction: column; gap: 16px; }
   .logo-card { border: 1px solid var(--sep-10); border-radius: 8px; overflow: hidden; background: var(--bg-01); }
   .logo-card .title { padding: 15px 16px 14px; border-bottom: 1px solid var(--sep-10); display: flex; flex-direction: column; gap: 4px; }
@@ -189,7 +210,7 @@
   .logo-card[data-version="white"] .image { background: url(assets/logo-checker-dark.png) center / cover no-repeat; color: #fff; }
   .logo-card[data-version="dark"] .image { background: url(assets/logo-checker-light.png) -1px -41px / 100.57% 196.61% no-repeat; color: var(--text-primary); }
   .logo-card .image > img { width: 196px; height: 60px; object-fit: contain; }
-  .logo-card .edit {
+  .logo-card .edit {   /* shown only: it does nothing in the prototype */
     position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 9999px; background: #00000099;
     display: flex; align-items: center; justify-content: center;
   }
@@ -201,15 +222,189 @@
   .logo-card .file small { font-size: 11px; line-height: 14px; color: #99a0aa; }
   .logo-card .acts { flex: none; display: flex; gap: 8px; }
   .logo-card .acts button { height: 32px; padding: 0 13px; border: 1px solid var(--sep-16); border-radius: 8px; font-weight: 500; white-space: nowrap; }
-  .logo-card .acts button:hover, .logo-card .edit:hover { filter: brightness(.96); background-color: #181d250a; }
-  .logo-card .edit:hover { background-color: #000000b3; filter: none; }
+  .logo-card .acts button:hover { filter: brightness(.96); background-color: #181d250a; }
   .logo-card .acts .danger { color: #e5261c; }
   .logo-card .hint { justify-content: center; padding: 0 15px; font-size: 11px; line-height: 14px; color: var(--text-tertiary); text-align: center; }
   .logo-card button:focus-visible { outline: 2px solid #2f6fed; outline-offset: -2px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* 디자인 > 크기 및 폰트 (Figma Builder 5832:138637) */
+  .size-settings { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 32px; }
+  .size-reset { flex: none; padding: 20px; border-top: 1px solid var(--sep-10); background: var(--bg-01); }   /* stays below the scrolling settings (Figma Builder 5991:180145) */
+  .size-settings .segmented { background: var(--bg-02); }
+  .size-settings .segmented button { flex: 1; }
+  .size-body { display: flex; flex-direction: column; gap: 32px; }
+  .size-body h3 { height: 20px; margin-bottom: 20px; font-size: 12px; line-height: 18px; font-weight: 600; }
+  .size-body hr { border: 0; height: 1px; background: var(--sep-10); }
+  .slide-group { display: flex; flex-direction: column; gap: 16px; }
+  .slide-item > label { display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-tertiary); }
+  .slider { display: flex; align-items: center; gap: 4px; }
+  .slider > button { flex: none; width: 20px; height: 20px; border-radius: 4px; }
+  .slider > button:hover:not(:disabled) { background: var(--bg-03); }
+  .slider > button:disabled { opacity: .35; cursor: default; }
+  .slider .range { position: relative; flex: 1; min-width: 0; height: 20px; --at: calc(5px + (100% - 10px) * var(--p)); }
+  .slider input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 20px; background: none; cursor: pointer; border-radius: 4px; }
+  .slider input::-webkit-slider-runnable-track { height: 2px; border-radius: 100px; background: linear-gradient(to right, var(--gray-1100) var(--at), var(--bg-04) var(--at)); }
+  .slider input::-moz-range-track { height: 2px; border-radius: 100px; background: linear-gradient(to right, var(--gray-1100) var(--at), var(--bg-04) var(--at)); }
+  .slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; margin-top: -4px; border-radius: 50%; background: var(--gray-1100); box-shadow: 0 1px 8px #414e6129, 0 2px 24px #414e6133; }
+  .slider input::-moz-range-thumb { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--gray-1100); box-shadow: 0 1px 8px #414e6129, 0 2px 24px #414e6133; }
+  .slider output {
+    position: absolute; left: var(--at); bottom: calc(100% + 2px); transform: translateX(-50%); padding: 2px 6px; border-radius: 4px;
+    background: var(--gray-1100); color: #fff; font-size: 11px; line-height: 14px; white-space: nowrap; opacity: 0; transition: opacity .12s; pointer-events: none;
+  }
+  .slider:hover output, .slider:focus-within output { opacity: 1; }
+  .text-rows { display: flex; flex-direction: column; gap: 2px; }
+  .text-rows > button { display: flex; align-items: center; width: 100%; padding: 6px 0; border-radius: 4px; text-align: left; }
+  .text-rows > button .name { position: relative; flex: 1; font-weight: 500; color: var(--text-tertiary); }
+  .text-rows > button small { position: absolute; left: 0; top: calc(100% + 4px); font-size: 11px; line-height: 14px; color: var(--text-quaternary); white-space: nowrap; }   /* hangs below: the value stays level with the name */
+  /* A안 (Figma Builder 6255:315738): the items share one box and are edited in place. A folded item still shows its style and weight */
+  .text-rows.boxed { gap: 0; border: 1px solid var(--sep-10); border-radius: 6px; }
+  .text-row + .text-row { border-top: 1px solid var(--sep-10); }
+  .fold-btn { display: flex; align-items: center; gap: 6px; width: 100%; height: 42px; padding: 0 12px; border-radius: 6px; text-align: left; }
+  .fold-btn .name { flex: 1; color: var(--text-primary); white-space: nowrap; }
+  .fold-btn small { margin-left: 6px; font-size: 11px; line-height: 14px; color: var(--text-quaternary); }   /* beside the name, on one line */
+  .fold-btn .value { flex: none; color: var(--text-tertiary); white-space: nowrap; }
+  .fold-btn img { flex: none; width: 16px; height: 16px; transition: transform .12s; }
+  .fold-btn[aria-expanded="true"] img { transform: rotate(180deg); }
+  .fold-btn:focus-visible, .dd-btn[data-returned]:focus { outline: 2px solid #2f6fed; outline-offset: 1px; }
+  .fold-btn:focus-visible { outline-offset: -2px; }
+  .row-body { padding: 12px 12px 16px; }
+  .row-body > .dd + .dd { margin-top: 8px; }
+  .row-body > .custom-box { margin-top: 0; padding: 0; border: 0; gap: 20px; }
+  /* connects a custom item to its global text style again */
+  .link-btn { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 34px; margin-top: 20px; padding: 0 4px; border: 1px solid var(--sep-10); border-radius: 6px; font-size: 11px; line-height: 14px; font-weight: 500; color: var(--text-tertiary); white-space: nowrap; }
+  .link-btn:hover { border-color: var(--sep-16); color: var(--text-primary); }
+  .link-btn:focus-visible { outline: 2px solid #2f6fed; outline-offset: 0; }
+  .link-btn svg { display: block; width: 14px; height: 14px; }
+  /* an item the shop has nothing for (하위 메뉴 without any sub menu) or that 실제 화면 doesn't show right now: dimmed, can't be edited, says why on hover and focus */
+  .is-off, .is-off button { cursor: default; }
+  .text-rows > button.is-off > *, .text-row.is-off > *, #text-form.is-off > * { opacity: .4; }
+  #text-form.is-off input { cursor: default; }
+  /* 색상 (Figma Builder 6283:161928, 4334:18110) */
+  .link-all { display: flex; align-items: center; gap: 4px; margin-left: auto; height: 28px; padding: 0 8px; border: 1px solid var(--sep-16); border-radius: 6px; font-size: 11px; line-height: 14px; font-weight: 500; white-space: nowrap; }
+  .link-all:hover:not(:disabled) { background: var(--bg-02); }
+  .link-all:disabled, .size-reset .btn:disabled { opacity: .35; cursor: default; }
+  .size-reset .btn:disabled::after { opacity: 0; }
+  .link-all svg, .color-link svg { display: block; width: 14px; height: 14px; }
+  .color-settings { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 20px 20px; }
+  .color-settings section + section { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--sep-10); }
+  .color-settings h3 { margin-bottom: 8px; font-size: 12px; line-height: 18px; font-weight: 600; }
+  .color-settings h4 { margin: 16px 0 4px; font-size: 11px; line-height: 14px; font-weight: 400; color: var(--text-quaternary); }
+  .color-settings [hidden] { display: none; }
+  .color-row { position: relative; display: flex; align-items: center; height: 38px; color: inherit; }
+  .color-btn { flex: 1; min-width: 0; height: 38px; display: flex; align-items: center; gap: 10px; text-align: left; }
+  .swatch { position: relative; flex: none; width: 26px; height: 26px; border-radius: 6px; background: linear-gradient(var(--c), var(--c)), repeating-conic-gradient(var(--check, #e4e6e9) 0 25%, var(--check-2, #fff) 0 50%) 0 0 / 10px 10px; }
+  .swatch::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--sep-10); border-radius: inherit; }
+  .color-btn[aria-expanded="true"] .swatch { outline: 2px solid #1a66ff; outline-offset: 1px; }
+  .color-btn .tag { margin-left: -4px; padding: 3px 5px; border-radius: 4px; background: var(--bg-03); font-size: 11px; line-height: 14px; font-weight: 500; color: var(--text-quaternary); }
+  .tag[hidden] { display: none; }
+  /* a connected colour shows its link only while the pointer or the keyboard is on the row; a disconnected one always shows it */
+  .color-link { flex: none; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: -5px; border-radius: 4px; }
+  .color-link:hover { background: var(--bg-03); }
+  .color-link[data-linked="true"] { opacity: 0; }
+  .color-row:hover .color-link, .color-row:focus-within .color-link { opacity: 1; }
+  @media (hover: none) { .color-row .color-link { opacity: 1; } }
+  .color-row.is-off > .color-btn > * { opacity: .4; }
+  .color-row.is-off .color-link { background: none; opacity: .4; }
+  .color-row.is-off .color-link[data-linked="true"] { opacity: 0; }
+  /* 어두운 · 밝은 배경 위: each on a surface of that tone (Figma Builder 4334:18294), as wide as the rest of the panel */
+  .color-part[data-over] { margin: 8px 0 0; padding: 16px 16px 12px; border-radius: 12px; background: var(--bg-03); --check: #333e4c1a; --check-2: transparent; }
+  .color-part[data-over="dark"] { margin-top: 16px; background: #181d25; color: #fff; --check: #ffffff29; }
+  .color-part[data-over] h4 { margin: 2px 0 8px; }
+  .color-part[data-over] :is(.tag, .color-link:hover) { background: #e4e6e9; }
+  .color-part[data-over="dark"] :is(h4, .tag) { color: #ffffffcc; }
+  .color-part[data-over="dark"] :is(.tag, .color-link:hover) { background: #ffffff29; }
+  .color-part[data-over="dark"] .swatch::after { border-color: #ffffff29; }
+  .color-part[data-over] .is-off .color-link { background: none; }
+  .color-pop { position: fixed; z-index: 45; width: 300px; max-height: calc(100vh - var(--topbar-h) - 16px); overflow-y: auto; border: 1px solid var(--sep-16); border-radius: 10px; background: var(--bg-01); box-shadow: 0 1px 8px #414e6129, 0 2px 24px #414e6133; }
+  .color-pop[hidden], .color-pop [hidden] { display: none; }
+  /* 사이트 스타일 따르기 · 직접 설정하기 (Figma Builder 5518:288705): the chosen one is filled and checked */
+  .color-mode { padding: 7px; display: flex; flex-direction: column; gap: 2px; }
+  .color-mode label { position: relative; display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: 8px; font-weight: 500; cursor: pointer; }
+  .color-mode label:hover, .color-mode label:has(:checked) { background: var(--bg-02); }
+  .color-mode label:has(:focus-visible) { outline: 2px solid #2f6fed; outline-offset: -2px; }
+  .color-mode input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .color-mode span { flex: 1; min-width: 0; }
+  .color-mode small { display: block; margin-top: 4px; font-size: 11px; line-height: 14px; font-weight: 400; color: var(--text-quaternary); word-break: keep-all; }
+  .color-mode img { flex: none; width: 20px; height: 20px; visibility: hidden; }   /* keeps its place, so the text never moves */
+  .color-mode :checked ~ img { visibility: visible; }
+  .color-own { border-top: 1px solid var(--sep-10); }
+  .color-tabs { display: flex; padding: 0 16px; border-bottom: 1px solid var(--sep-10); }
+  .color-tabs button { height: 36px; padding: 0 12px; border-bottom: 2px solid transparent; color: var(--text-quaternary); }
+  .color-tabs button[aria-selected="true"] { border-bottom-color: var(--text-primary); font-weight: 500; color: var(--text-primary); }
+  .color-pane { padding: 16px; }
+  .sv { position: relative; height: 172px; border-radius: 4px; background: linear-gradient(to top, #000, #0000), linear-gradient(to right, #fff, #fff0), hsl(var(--h) 100% 50%); cursor: crosshair; touch-action: none; }
+  .sv i { position: absolute; left: calc(var(--s) * 100%); top: calc((1 - var(--v)) * 100%); width: 16px; height: 16px; margin: -8px; border: 2px solid #fff; border-radius: 50%; background: var(--solid); box-shadow: 0 0 4px #0006; }
+  .bar { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 8px; margin-top: 16px; border-radius: 8px; cursor: pointer; }
+  .bar.hue { background: linear-gradient(to right, red, #ff0, lime, cyan, blue, #f0f, red); --solid: hsl(var(--h) 100% 50%); }
+  .bar.alpha { margin-top: 12px; background: linear-gradient(to right, transparent, var(--solid)), repeating-conic-gradient(#e4e6e9 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
+  .bar::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border: 2px solid #fff; border-radius: 50%; background: var(--solid); box-shadow: 0 0 4px #0006; }
+  .bar::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; background: var(--solid); box-shadow: 0 0 4px #0006; }
+  .hex-row { display: flex; align-items: center; gap: 8px; margin-top: 20px; font-weight: 500; color: var(--text-tertiary); }
+  .hex-field { flex: 1; min-width: 0; height: 34px; display: flex; align-items: center; border-radius: 6px; background: var(--bg-02); font-weight: 400; color: #99a0aa; }
+  .hex-field:focus-within { outline: 1px solid var(--gray-1100); }
+  .hex-field span { display: flex; align-items: center; gap: 2px; padding: 0 8px; height: 100%; }
+  .hex-field span:first-child { flex: 1; min-width: 0; }
+  .hex-field span:last-child { flex: none; width: 58px; border-left: 1px solid var(--sep-10); }
+  .hex-field input { width: 100%; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--text-primary); }
+  .hex-field span:last-child input { text-align: right; }
+  /* 블러 (Header Editor D): off until switched on, under both tabs */
+  .color-blur { padding: 14px 16px 16px; border-top: 1px solid var(--sep-10); }
+  .color-blur > label { display: flex; align-items: center; justify-content: space-between; font-weight: 500; color: var(--text-tertiary); cursor: pointer; }
+  .color-blur .slider { margin-top: 10px; }
+  .color-blur p { margin-top: 8px; font-size: 11px; line-height: 16px; color: var(--text-quaternary); word-break: keep-all; }
+  .switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 34px; height: 20px; border-radius: 10px; background: #d4d4d8; cursor: pointer; transition: background .15s; }
+  .switch::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .15s; }
+  .switch:checked { background: #1a66ff; }
+  .switch:checked::after { transform: translateX(14px); }
+  .switch:focus-visible { outline: 2px solid #2f6fed; outline-offset: 2px; }
+  .palette-label { margin-bottom: 12px; font-weight: 500; color: var(--text-tertiary); }
+  .palette { display: grid; grid-template-columns: repeat(6, 26px); justify-content: space-between; gap: 12px 0; }
+  .palette button { border-radius: 6px; }
+  .palette button[aria-pressed="true"] { outline: 2px solid #1a66ff; outline-offset: 1px; }
+
+  .off-tip {
+    position: fixed; z-index: 40; width: max-content; max-width: 280px; padding: 8px 12px; border-radius: 6px; transform: translateX(-50%);
+    background: var(--gray-1100); color: #fff; text-align: center; white-space: pre-line; pointer-events: none;
+  }
+  .off-tip[hidden] { display: none; }
+  /* 텍스트 스타일 화면 (Figma Builder 5991:181323 · 6169:99250) */
+  .text-settings { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+  .text-settings h3 { margin-bottom: 8px; font-size: 12px; line-height: 18px; font-weight: 500; color: var(--text-tertiary); }
+  #text-form > .dd + .dd { margin-top: 8px; }
+  .dd { position: relative; flex: 1; min-width: 0; }
+  .dd-btn { width: 100%; height: 34px; padding: 0 8px 0 11px; border: 1px solid var(--sep-10); border-radius: 6px; display: flex; align-items: center; gap: 6px; text-align: left; }
+  .dd-btn.has-icon { padding-left: 8px; }
+  .dd-btn:hover { border-color: var(--sep-16); }
+  .dd-btn > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dd-btn .ic { flex: none; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; }
+  .dd-menu { position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + 4px); max-height: 520px; overflow-y: auto; padding: 4px; border-radius: 8px; background: var(--bg-01); box-shadow: var(--shadow-03); }
+  .dd-menu[hidden] { display: none; }
+  .dd-menu button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 6px; text-align: left; white-space: nowrap; }
+  .dd-menu button small { font-size: 11px; color: var(--text-quaternary); }
+  .dd-menu button:hover, .dd-menu button:focus-visible { background: var(--bg-02); }
+  .dd-menu button[aria-checked="true"] { font-weight: 500; background: var(--bg-03); }
+  .dd-menu hr { margin: 4px 8px; border: 0; height: 1px; background: var(--sep-10); }
+  /* text style menu (Figma Builder 5880:132119): each style drawn at its own preview size */
+  .dd-menu.style-menu { height: 340px; padding: 0; overflow: hidden; border: 1px solid var(--sep-10); box-shadow: 0 0 1px #414e6114, 0 16px 64px #414e6129; display: flex; flex-direction: column; }
+  .dd-menu.style-menu[hidden] { display: none; }
+  .style-menu .list { flex: 1; min-height: 0; padding-top: 16px; overflow-y: auto; }
+  .style-menu .list::-webkit-scrollbar { width: 8px; }
+  .style-menu .list::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 16px; background: #d3d6da content-box; }
+  .style-menu .list button { height: 38px; padding: 0 12px; border-radius: 0; justify-content: flex-start; align-items: center; color: #000; }
+  .style-menu .list .sample { font-size: var(--fs); line-height: 1; font-weight: var(--fw); }
+  .style-menu .list .sample.heading { letter-spacing: -.0667px; }
+  .style-menu .list .sample.heading, .style-menu .list .ag { font-family: 'DM Sans', Pretendard, sans-serif; }
+  .custom-box { margin-top: 6px; padding: 11px 11px 15px; border: 1px solid var(--sep-10); border-radius: 6px; display: flex; flex-direction: column; gap: 20px; }
+  .custom-box .f-label { display: block; margin-bottom: 6px; font-size: 11px; line-height: 14px; font-weight: 500; color: var(--text-quaternary); }
+  .custom-box .pair { display: flex; gap: 6px; }
+  .tf { flex: 1; min-width: 0; height: 34px; padding: 0 7px 0 9px; border-radius: 6px; background: var(--bg-02); display: flex; align-items: center; gap: 6px; }
+  .tf.plain { padding: 0 12px; }
+  .tf:focus-within { box-shadow: inset 0 0 0 1px var(--gray-1100); }
+  .tf > img { flex: none; width: 16px; height: 16px; }
+  .tf input { flex: 1; min-width: 0; width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--text-primary); }
   .panel-foot {
     flex: none; display: flex; flex-direction: column; gap: 8px;
-    padding: 16px 20px 20px; border-top: 1px solid var(--sep-10); background: #fff;
+    padding: 20px; border-top: 1px solid var(--sep-10); background: #fff;
   }
 
   /* ───────── Preview area ───────── */
@@ -346,8 +541,8 @@
     padding: 16px 19px; background: var(--header-bg);
   }
   .sf-header.overlap { background: center / cover no-repeat; }
-  .sf-header.on-dark { color: #fff; }
-  .sf-header.is-open { padding: 16px 11px; }
+  .sf-header.overlap, .sfm-header.overlap { color: var(--light-fg); --badge: var(--light-badge); --badge-num: var(--light-badge-num); }
+  .sf-header.on-dark, .sfm-header.on-dark { color: var(--dark-fg); --badge: var(--dark-badge); --badge-num: var(--dark-badge-num); }
   .sf-nav { display: flex; align-items: center; gap: 12px; }
   .sf-item { padding: 8px; text-transform: uppercase; white-space: nowrap; }
   .sf-item.current { text-decoration: underline; text-underline-offset: 36%; text-decoration-thickness: from-font; }
@@ -367,12 +562,14 @@
   @keyframes logo-highlight { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
   /* no logo image registered → shop name as text, in the header's own text colour */
   .sf-logo .name { font-family: 'Work Sans', sans-serif; font-size: 18px; line-height: 19px; letter-spacing: .02em; text-transform: none; white-space: nowrap; color: inherit; }
-  .sf-expanded { padding: 12px 19px 24px; background: var(--header-bg); display: flex; flex-direction: column; align-items: flex-start; }
+  /* the bar and what opens under it are one surface: a background or blur on each part would show a band where they meet */
+  .sf-sheet { background: var(--header-bg); backdrop-filter: var(--header-bg-blur); }
+  .sf-expanded { padding: 12px 27px 24px; display: flex; flex-direction: column; align-items: flex-start; }
   .sf-expanded .sf-sub { padding: 8px 0; line-height: 1.2; text-transform: uppercase; white-space: nowrap; }
   /* search open (Figma Header 8709:12139): search bar, then the result list */
-  .sf-searchbar { padding: 36px 19px; background: var(--header-bg); }
+  .sf-searchbar { padding: 36px 19px; }
   .sf-searchbar .sf-field { gap: 8px; padding: 13px 0 14px; }
-  .sf-results { padding: 4px 19px 36px; background: var(--header-bg); display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+  .sf-results { padding: 4px 19px 36px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
   .sf-results .label { font-family: 'Pretendard', sans-serif; font-weight: 500; line-height: 1.2; opacity: .5; }
   .sf-results .item { padding: 8px 0; line-height: 1.2; text-transform: uppercase; white-space: nowrap; }
   .sf-results .item.matched { opacity: .6; }
@@ -383,19 +580,18 @@
     display: flex; align-items: center; justify-content: space-between; background: var(--header-bg);
   }
   .sfm-header.overlap { background: center / cover no-repeat; }
-  .sfm-header.on-dark { color: #fff; }
   .sfm-header .tap { height: 48px; min-width: 48px; display: flex; align-items: center; text-transform: uppercase; white-space: nowrap; }
   .sfm-header .tap.end { justify-content: flex-end; }
   .sfm-header .sf-logo { left: calc(50% + .5px); top: calc(50% - .5px); }
 
   /* mobile – opened (390×844 device minus the 54px status bar) */
   /* the opened mobile menu follows the desktop header's type: Work Sans, uppercase */
-  .sfm-screen { height: 790px; background: #fff; display: flex; flex-direction: column; font-family: 'Work Sans', sans-serif; font-size: 13px; line-height: 1.2; color: var(--header-fg); }
-  .sfm-open-header { flex: none; position: relative; display: flex; align-items: center; justify-content: space-between; padding: 10px 8px; background: var(--header-bg); }
+  .sfm-screen { height: 790px; background: var(--header-bg); display: flex; flex-direction: column; font-family: 'Work Sans', sans-serif; font-size: 13px; line-height: 1.2; color: var(--header-fg); }
+  .sfm-open-header { flex: none; position: relative; display: flex; align-items: center; justify-content: space-between; padding: 10px 8px; }
   .sfm-open-header .navbtn { min-width: 48px; padding: 8px; display: flex; align-items: center; white-space: nowrap; text-transform: uppercase; }
   .sfm-open-header .navbtn.end { justify-content: flex-end; }
-  .sfm-open-header .sf-logo { left: calc(50% - .5px); }
-  .sfm-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; background: var(--header-bg); }
+  .sfm-open-header .sf-logo { left: calc(50% + .5px); top: calc(50% - .5px); }
+  .sfm-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
   .sfm-search { padding: 8px 16px 16px; }
   .sfm-field, .sf-field {
     display: flex; align-items: center; gap: 6px; padding: 18px 0 19px;
@@ -417,13 +613,45 @@
   .sfm-util { padding: 48px 16px 16px; }
   .sfm-util div { padding: 10px 0; color: var(--header-fg-secondary); text-transform: uppercase; }
 
-  /* prototype only: which storefront header design the preview shows */
-  .set-switch { margin: 0 12px 0 auto; display: flex; align-items: center; gap: 8px; }
-  .set-switch > span { color: var(--text-quaternary); white-space: nowrap; }
-  .set-switch .seg { display: flex; height: 36px; padding: 4px; border-radius: 8px; background: var(--bg-03); }
-  .set-switch button { height: 28px; padding: 0 12px; border-radius: 6px; color: var(--text-quaternary); white-space: nowrap; }
-  .set-switch button[aria-pressed="true"] { background: var(--bg-01); color: var(--text-primary); font-weight: 500; box-shadow: 0 1px .5px #414e6114, 0 2px 4px #414e6129; }
-  .set-switch button:focus-visible { outline: 2px solid #2f6fed; outline-offset: 1px; }
+  /* which storefront header design is being edited */
+  .plan-switch button { min-width: 44px; padding: 5px 10px; }
+  .sub-switch { flex: none; margin-left: 16px; }
+  .sub-switch button { padding: 5px 10px; white-space: nowrap; }
+  .type-picker { position: relative; flex: none; margin: 0 auto 0 8px; }
+  .type-btn { height: 36px; padding: 0 8px 0 12px; border-radius: 8px; border: 1px solid var(--sep-16); display: flex; align-items: center; gap: 8px; font-weight: 500; white-space: nowrap; }
+  .type-btn:hover { background: var(--bg-02); }
+  .type-btn:focus-visible { outline: 2px solid #2f6fed; outline-offset: 1px; }
+  .type-btn img { width: 16px; height: 16px; flex: none; }
+  .type-btn[aria-expanded="true"] img { transform: rotate(180deg); }
+  .type-menu { position: absolute; z-index: 40; left: 0; top: calc(100% + 4px); min-width: 200px; padding: 4px; border-radius: 8px; background: var(--bg-01); box-shadow: var(--shadow-03); }
+  .type-menu[hidden] { display: none; }
+  .type-menu .group + .group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--sep-10); }
+  .type-menu p { padding: 8px 8px 4px; font-size: 11px; line-height: 14px; color: var(--text-quaternary); white-space: nowrap; }
+  .type-menu button { width: 100%; padding: 8px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; white-space: nowrap; }
+  .type-menu button:hover, .type-menu button:focus-visible { background: var(--bg-02); outline: none; }
+  .type-menu button[aria-checked="true"] { font-weight: 500; background: var(--bg-03); }
+  .type-menu small { font-size: 12px; font-weight: 400; color: var(--text-quaternary); }
+
+  /* ───────── 크기 및 폰트: values set on .preview by applySize(). Defaults equal the original header, so
+     nothing moves until a value changes. Header text keeps a fixed 120% line-height. ───────── */
+  /* 로고 크기 is the logo's height; the width follows the image's own ratio */
+  .sf-logo img { width: auto; max-width: none; }
+  .desktop .sf-logo img { height: var(--d-logo); }
+  .mobile .sf-logo img { height: var(--m-logo); }
+  .desktop .sf-header { height: var(--d-head); padding-block: 0; }
+  .desktop .sf-nav { gap: var(--d-gap); }
+  .mobile .sfm-header { height: var(--m-head); }   /* --*-head: hugs the logo or text plus the padding, see applySize() */
+  .mobile .sfm-header .tap { height: 100%; }
+  .mobile .sfm-open-header { height: var(--m-head); padding-block: 0; }   /* as closed: nothing in the bar moves when the menu opens */
+  .desktop .sf-item { font: var(--d-nav); letter-spacing: var(--d-nav-ls); }
+  .desktop .sf-expanded .sf-sub { font: var(--d-sub); letter-spacing: var(--d-sub-ls); }
+  .mobile .tap, .mobile .navbtn { font: var(--m-button); letter-spacing: var(--m-button-ls); }
+  .mobile .sfm-menu .d1 { font: var(--m-nav); letter-spacing: var(--m-nav-ls); }
+  .mobile .sfm-menu .d2, .mobile .sfm-menu .back { font: var(--m-sub); letter-spacing: var(--m-sub-ls); }
+  .mobile .sfm-menu .back { height: auto; min-height: 40px; }
+  .mobile .sfm-util div { font: var(--m-util); letter-spacing: var(--m-util-ls); }
+  /* larger text can make the opened menu taller than the screen */
+  .mobile .sfm-body { overflow-y: auto; scrollbar-width: none; }
 
   /* ───────── Set 8 (desktop) + Set L (mobile): the header is a white card floating over the page
      (Figma Header file: Set 08 2876:44591, Set L 4324:250200). The card stays white when it overlaps
@@ -435,7 +663,7 @@
   .sf8-area.is-open::before { content: ''; position: absolute; inset: 0 0 auto 0; height: var(--dim-h, 100%); background: #00000080; }
   .device.desktop { --dim-h: 1080px; }
   .sf8-card { position: relative; z-index: 1; background: var(--header-bg); }
-  [data-header-set="8L"] .sf-header { height: 64px; padding: 16px 24px; background: none; color: var(--header-fg); line-height: 1.2; }
+  [data-header-set="8L"] .desktop .sf-header { height: 64px; padding: 16px 24px; background: none; color: var(--header-fg); line-height: 1.2; }
   [data-header-set="8L"] .sf-nav { gap: 16px; }
   [data-header-set="8L"] .sf-item { text-transform: none; }
   [data-header-set="8L"] .sf-expanded { padding: 4px 32px 28px; background: none; }
@@ -472,16 +700,160 @@
   .sfl-results { padding: 20px 20px 0; display: flex; flex-direction: column; gap: 14px; font-size: 14px; }
   .sfl-results .label { font-family: 'Pretendard', sans-serif; font-size: 12px; opacity: .5; }
   .sfl-results .item { padding: 11px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ───────── Set 11 (desktop) + Set I (mobile): icon header; the menu and search open as a drawer over the dimmed
+     page (Figma Header file: Set 11 142:3334, Set I 4308:164830) ───────── */
+  [data-header-set="11I"] .sf { font-family: 'Inter', sans-serif; }
+  .desktop .sf-header.sfi { padding: 0 11px; }
+  .mobile .sfm-header.sfi { padding: 0 8px; }
+  .sfi .sf-logo { left: calc(50% - .25px); top: 50%; }
+  .sfi-utils { display: flex; align-items: center; }
+  .sfi-btn { flex: none; display: flex; padding: var(--btn-pad); }
+  .sfi-btn svg { display: block; width: var(--icon); height: var(--icon); }
+  /* 아이콘 간 간격 is the space between two icons, which already have the button padding on both sides */
+  .sfi-btn + .sfi-btn { margin-left: calc(var(--icon-gap) - var(--btn-pad) * 2); }
+  .desktop { --icon: var(--d-icon); --icon-gap: var(--d-iconGap); --btn-pad: 5px; }
+  .mobile { --icon: var(--m-icon); --icon-gap: var(--m-iconGap); --btn-pad: 3px; }
+  .sfi-screen { position: relative; height: 790px; overflow: hidden; line-height: 1.2; }
+  .frame.desktop .sfi-screen { background: url(assets/page-main-desktop.png) 0 -63px / 100% auto no-repeat; }
+  .frame.mobile .sfi-screen { background: url(assets/page-main-mobile.png) 0 -114px / 100% auto no-repeat; }
+  .device.desktop .sfi-screen { height: 1080px; }
+  .device.mobile .sfi-screen { height: 844px; }
+  .sfi-dim, .sf-dim { background: var(--header-overlay); backdrop-filter: var(--header-overlay-blur); }
+  .sfi-dim { position: absolute; inset: 0; }
+  /* the text header (desktop): the overlay covers the page below what is open, so a see-through header never shows it behind */
+  .sf-screen { position: relative; height: 790px; display: flex; flex-direction: column; }
+  .frame .sf-screen { background: url(assets/page-main-desktop.png) 0 -63px / 100% auto no-repeat; }
+  .device .sf-screen { height: 1080px; }
+  .sf-screen > * { flex: none; }
+  .sf-screen > .sf-dim { flex: 1; }
+  .sfi-drawer { position: absolute; inset: 0 auto 0 0; width: 440px; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; background: var(--header-bg); color: var(--header-fg); }
+  .sfi-drawer.search { inset: 0 0 0 auto; }
+  .mobile .sfi-drawer { width: 330px; }
+  .mobile .sfi-drawer.search { width: 100%; }
+  .sfi-top { flex: none; display: flex; align-items: center; padding: 0 16px; }
+  .sfi-drawer.search .sfi-top { justify-content: flex-end; }
+  .desktop .sfi-top { height: var(--d-head); }
+  .desktop .sfi-drawer:not(.search) .sfi-top { padding-left: 11px; }   /* Close takes the place of the menu icon */
+  .mobile .sfi-top { height: var(--m-head); padding: 0 8px; }
+  .sfi-menu { flex: 1 0 auto; padding: 6px 28px 0; }
+  .sfi-menu .d1 { display: flex; align-items: center; gap: 16px; padding: 12px 0; font: var(--d-nav); letter-spacing: var(--d-nav-ls); }
+  .sfi-menu .d1 span { flex: 1; }
+  .sfi-menu .d1 i { flex: none; width: 16px; height: 16px; }
+  .sfi-menu .d1 svg { display: block; margin: -2px; }
+  .sfi-sub { padding: 8px 16px; font: var(--d-sub); letter-spacing: var(--d-sub-ls); }
+  .sfi-sub div { padding: 12px 0; }
+  .sfi-util { flex: none; padding: 40px 28px; color: var(--header-fg-secondary); font: var(--d-util); letter-spacing: var(--d-util-ls); }
+  .sfi-util div { padding: 8px 0; }
+  .mobile .sfi-menu { padding: 8px 16px 0; }
+  .mobile .sfi-menu .d1 { padding: 13px 0; font: var(--m-nav); letter-spacing: var(--m-nav-ls); }
+  .mobile .sfi-sub { padding: 8px 12px 12px; font: var(--m-sub); letter-spacing: var(--m-sub-ls); }
+  .mobile .sfi-util { padding: 48px 16px 16px; font: var(--m-util); letter-spacing: var(--m-util-ls); }
+  .mobile .sfi-util div { padding: 10px 0; }
+  .sfi-field { padding: 20px 28px 12px; }
+  .sfi-field .sf-field { padding: 20px 0; }
+  .mobile .sfi-field { padding: 12px 20px; }
+  .mobile .sfi-field .sf-field { padding: 18px 0; }
+  .sfi-label { padding: 20px 28px; font: 400 12px/1.2 'Pretendard', sans-serif; opacity: .5; }
+  .sfi-products { padding: 12px 28px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px 16px; font: 400 14px/20px 'Pretendard', sans-serif; color: var(--header-fg); }
+  .sfi-products img { width: 100%; aspect-ratio: 800 / 1066.67; object-fit: cover; margin-bottom: 8px; }
+  .sfi-products .price { margin-top: 4px; display: flex; align-items: center; gap: 4px; font-weight: 600; }
+  .sfi-products s { font-size: 12px; font-weight: 400; opacity: .5; }
+  .mobile .sfi-label { padding: 16px 20px; }
+  .sfi-results { padding: 0 20px; }
+  .sfi-results div { padding: 10px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ───────── Set 2 (desktop) + Set C (mobile): text menu, icon utilities. Never overlaps the first section
+     (Figma Header file: Set 02 553:17085, Set C 4297:73073) ───────── */
+  [data-header-set="2C"] .sf, [data-header-set="2C"] .sfm-screen { font-family: 'Inter', sans-serif; }
+  /* the bar and the menu hanging from Shop share one layer, cut to their outline by joinDrops(): blurred apart, they would show a seam */
+  [data-header-set="2C"] .desktop .sf-header { padding: 0 11px 0 19px; background: none; backdrop-filter: none; line-height: 1.2; }
+  .s2-bg { position: absolute; inset: 0; background: var(--header-bg); backdrop-filter: var(--header-bg-blur); }
+  [data-header-set="2C"] .sf-logo { position: relative; left: auto; top: auto; transform: none; }
+  [data-header-set="2C"] .sfi-utils { position: relative; }
+  .s2-nav { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .s2-nav .sf-item { display: flex; align-items: center; }
+  .s2-nav .has-sub { gap: 4px; padding-right: 4px; }
+  .s2-nav .has-sub > svg { flex: none; width: 1.23em; height: 1.23em; }
+  .s2-nav .has-sub.is-open::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: calc(var(--d-head) / 2 - 50%); }   /* keeps the mouse on Shop on its way to the menu */
+  .s2-drop { position: absolute; left: -16px; top: calc(50% + var(--d-head) / 2); min-width: 90px; padding: 8px 12px 12px; }
+  .desktop .s2-drop .sf-sub { padding: .923em 12px; border-radius: 8px; font: var(--d-sub); letter-spacing: var(--d-sub-ls); text-transform: none; white-space: nowrap; }
+  .s2-drop .sf-sub:hover { background: color-mix(in srgb, currentColor 4%, transparent); }
+  .s2-screen { position: relative; height: 790px; }
+  .s2-screen .sf-header { z-index: 1; }
+  .s2-page { position: absolute; inset: var(--d-head) 0 0; background: url(assets/page-main-desktop.png) 0 -63px / 100% auto no-repeat; }
+  .s2-search { position: relative; display: flex; align-items: center; gap: 4px; }
+  .s2-field { display: flex; align-items: center; gap: 6px; padding: 1em 1.2em; border-radius: 9999px; background: var(--header-field); font: 500 13px/1.2 'Pretendard', sans-serif; color: var(--header-input); }
+  .s2-field .caret { background: currentColor; }
+  .s2-search .s2-field { width: 360px; height: calc(var(--d-head) - var(--d-pad) * 2); padding: 0 12px; }   /* the bar keeps its height while searching */
+  .s2-field .typed { flex: 1; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+  .s2-field .icon { flex: none; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; color: var(--header-search); }
+  .s2-field .icon svg { flex: none; }
+  [data-header-set="2C"] .sfm-header { padding: 0 8px 0 16px; }
+  [data-header-set="2C"] .sfm-open-header { padding: 0 8px; }
+  [data-header-set="2C"] .sfm-open-header .sfi-btn:last-child { margin-left: auto; }
+  .s2-title { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 500 13px/1.2 'Inter', sans-serif; }
+  [data-header-set="2C"] .sfm-menu { padding: 4px 16px 0; }
+  [data-header-set="2C"] .sfm-menu :is(.d1, .d2), [data-header-set="2C"] .sfm-util div { padding: .9em 0; text-transform: none; }
+  [data-header-set="2C"] .sfm-menu .d1 svg { flex: none; width: 1.2em; height: 1.2em; }
+  .s2-msearch { padding: 120px 16px 0; }
+
+  /* ───────── 색상: values set on .preview by applyColors() ───────── */
+  .preview { --header-fg-secondary: var(--header-secondary); }
+  /* over the first section the header's own colour lies on the page (or on the checker), blurring what is behind it */
+  .ov-bg { position: absolute; inset: 0; pointer-events: none; background: var(--light-bg); backdrop-filter: var(--light-bg-blur); }
+  .on-dark > .ov-bg { background: var(--dark-bg); backdrop-filter: var(--dark-bg-blur); }
+  .sfm-header .tap { position: relative; }
+  .sf-header:not(.overlap), .sfm-header:not(.overlap), .sfm-screen, .sfi-drawer { backdrop-filter: var(--header-bg-blur); }
+  .sf-sheet > .sf-header:not(.overlap) { background: none; backdrop-filter: none; }
+  .mi { flex: none; display: block; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--mi) center / 100% 100% no-repeat; mask: var(--mi) center / 100% 100% no-repeat; }
+  .icon .mi { width: 20px; height: 20px; background: var(--header-search); }
+  /* the header design has no badge yet: a sample one shows on the mobile bag icon while the 색상 page is open */
+  .cart-badge { display: none; position: absolute; right: 1px; top: 1px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--badge, var(--header-badge)); color: var(--badge-num, var(--header-badge-num)); font: 600 9px/15px 'Inter', sans-serif; text-align: center; }
+  .color-editing .cart-badge { display: block; }
+
+  /* 색상 item hovered: a box around everything on screen that has the colour, placed by drawMarks(). Outside the zoomed
+     headers, so the line is as thin at any scale */
+  .color-marks { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+  .color-marks i { position: absolute; border: 1.5px solid #ff10cc; border-radius: 3px; }   /* the same colour as the 크기 및 폰트 marks */
+
+  /* ───────── while a 크기 · 간격 value is being adjusted, the preview marks what changes (Figma Builder 5967:90792).
+     data-hl on .preview = device-control, set by highlightSize(). Only the device being edited is marked ───────── */
+  .sf-item, .sfi-btn { position: relative; }
+  .sf-item + .sf-item::before, .sfi-btn + .sfi-btn::before { content: ''; position: absolute; top: 0; bottom: 0; right: 100%; width: var(--d-gap); background: #ff10cc33; }
+  .sfi-btn + .sfi-btn::before { right: calc(100% - var(--btn-pad)); width: var(--icon-gap); }
+  .sf-header::after, .sfm-header::after, .sfm-open-header::after { content: ''; position: absolute; inset: 0; border: calc(1px / var(--hl-zoom)) solid #ff10cc; }
+  /* the logo's image box and each icon without its button padding: a line only, so their size stays easy to judge */
+  .sf-logo:has(img)::before, .sfi-btn::after { content: ''; position: absolute; inset: 0; border: calc(1px / var(--hl-zoom)) solid #ff10cc; }
+  .sf-logo:has(img)::before { inset: calc(-1px / var(--hl-zoom)); }   /* outside, so it never covers the logo */
+  .sfi-btn::after { inset: var(--btn-pad); }
+  .sf-logo::before, .sfi-btn::after,
+  .sf-item + .sf-item::before, .sfi-btn + .sfi-btn::before, .sf-header::after, .sfm-header::after, .sfm-open-header::after { opacity: 0; pointer-events: none; transition: opacity .1s; }
+  /* 텍스트 스타일: a line around the words, so their weight and colour stay as they are */
+  .tx { outline: calc(1px / var(--hl-zoom)) solid #ff10cc00; outline-offset: calc(2px / var(--hl-zoom)); transition: outline-color .1s; }
+  [data-hl="d-tx-nav"] .desktop [data-tx="nav"], [data-hl="d-tx-sub"] .desktop [data-tx="sub"], [data-hl="d-tx-util"] .desktop [data-tx="util"],
+  [data-hl="m-tx-button"] .mobile [data-tx="button"], [data-hl="m-tx-nav"] .mobile [data-tx="nav"],
+  [data-hl="m-tx-sub"] .mobile [data-tx="sub"], [data-hl="m-tx-util"] .mobile [data-tx="util"] { outline-color: #ff10cc; }
+  [data-hl="d-logo"] .desktop .sf-logo::before, [data-hl="m-logo"] .mobile .sf-logo::before,
+  [data-hl="d-icon"] .desktop .sfi-btn::after, [data-hl="m-icon"] .mobile .sfi-btn::after,
+  [data-hl="d-gap"] .desktop .sf-item + .sf-item::before,
+  [data-hl="d-iconGap"] .desktop .sfi-btn + .sfi-btn::before, [data-hl="m-iconGap"] .mobile .sfi-btn + .sfi-btn::before,
+  [data-hl="d-head"] .desktop .sf-header::after,
+  [data-hl="m-head"] .mobile .sfm-header::after, [data-hl="m-head"] .mobile .sfm-open-header::after { opacity: 1; }
 </style>
 </head>
 <body>
 
 <header class="topbar">
   <h1>헤더 편집</h1>
-  <nav class="version-switch" aria-label="에디터 안 전환">
-    <a href="index.html" aria-current="page">기본 안</a>
-    <a href="single-logo.html">Appendix 안</a>
-  </nav>
+  <div class="segmented sub-switch" id="sub-switch" role="group" aria-label="하위 메뉴 유무">
+    <button type="button" data-has-sub="1" aria-pressed="true">하위 메뉴 O</button>
+    <button type="button" data-has-sub="" aria-pressed="false">하위 메뉴 X</button>
+  </div>
+  <div class="type-picker">
+    <button type="button" class="type-btn" id="type-btn" aria-haspopup="menu" aria-expanded="false"><span></span><img src="assets/icon-chevron-down.svg" alt=""></button>
+    <div class="type-menu" id="type-menu" role="menu" aria-label="헤더 유형" hidden></div>
+  </div>
   <div class="btns">
     <button class="btn outlined" type="button">닫기</button>
     <button class="btn filled" type="button">적용</button>
@@ -501,7 +873,7 @@
 
   <div class="panel-body" data-panel="logo" hidden>
     <div class="logo-reg">
-      <p>헤더 배경 밝기에 맞는 로고를 등록해 주세요.</p>
+      <p>헤더 배경이 밝을 때와 어두울 때 쓸 로고를 등록해 주세요.<br>로고 크기는 <button type="button" class="text-link" id="go-logo-size">크기 및 폰트</button>에서 바꿀 수 있어요.</p>
       <div class="logo-cards" id="logo-cards"></div>
       <input type="file" id="logo-file" accept="image/*" hidden>
     </div>
@@ -510,9 +882,8 @@
   <div class="panel-body" data-panel="design">
    <div class="design-page" data-page="list" hidden>
     <div class="panel-list">
-      <button class="list-item" type="button"><span class="visual"><img src="assets/icon-theme.svg" alt=""></span><span class="name">색상</span><img src="assets/icon-chevron-right.svg" alt=""></button>
-      <button class="list-item" type="button"><span class="visual"><img src="assets/icon-typography.svg" alt=""></span><span class="name">폰트</span><img src="assets/icon-chevron-right.svg" alt=""></button>
-      <button class="list-item" type="button"><span class="visual"><img src="assets/icon-spacing.svg" alt=""></span><span class="name">크기 및 간격</span><img src="assets/icon-chevron-right.svg" alt=""></button>
+      <button class="list-item" type="button" data-open="color"><span class="visual"><img src="assets/icon-theme.svg" alt=""></span><span class="name">색상</span><img src="assets/icon-chevron-right.svg" alt=""></button>
+      <button class="list-item" type="button" data-open="size"><span class="visual"><img src="assets/icon-filter.svg" alt=""></span><span class="name">크기 및 폰트</span><img src="assets/icon-chevron-right.svg" alt=""></button>
       <button class="list-item" type="button" data-open="logo"><span class="visual"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.75" y="5.25" width="14.5" height="9.5" rx="2" stroke="#181d25" stroke-width="1.3"/><path d="M6 10h8" stroke="#181d25" stroke-width="1.3" stroke-linecap="round"/></svg></span><span class="name">로고 표시 방식</span><img src="assets/icon-chevron-right.svg" alt=""></button>
       <button class="list-item" type="button"><span class="visual"><img src="assets/icon-paragraph.svg" alt=""></span><span class="name">기본 메뉴 표기</span><img src="assets/icon-chevron-right.svg" alt=""></button>
       <button class="list-item" type="button"><span class="visual"><img src="assets/icon-scroll.svg" alt=""></span><span class="name">스크롤 동작</span><img src="assets/icon-chevron-right.svg" alt=""></button>
@@ -522,40 +893,78 @@
       <button class="btn text sm block" type="button"><img src="assets/icon-blank.svg" alt="">이전에 사용한 디자인</button>
     </div>
    </div>
+   <div class="design-page" data-page="size" hidden>
+    <div class="sub-header">
+      <button type="button" class="back" data-back aria-label="디자인 목록으로 돌아가기"><img src="assets/icon-back.svg" alt=""></button>
+      <h2>크기 및 폰트</h2>
+    </div>
+    <div class="size-settings">
+      <div class="segmented" role="group" aria-label="편집할 화면">
+        <button type="button" data-size-dev="d" aria-pressed="true">데스크탑</button>
+        <button type="button" data-size-dev="m" aria-pressed="false">모바일</button>
+      </div>
+      <div class="size-body">
+        <section><h3>크기 · 간격</h3><div class="slide-group" id="slide-group"></div></section>
+        <hr>
+        <section><h3>텍스트 스타일</h3><div class="text-rows" id="text-rows"></div></section>
+      </div>
+    </div>
+    <div class="size-reset"><button class="btn outlined sm block" type="button" id="size-reset">설정 초기화</button></div>
+   </div>
+   <div class="design-page" data-page="text" hidden>
+    <div class="sub-header">
+      <button type="button" class="back" data-back="size" aria-label="크기 및 폰트으로 돌아가기"><img src="assets/icon-back.svg" alt=""></button>
+      <h2 id="text-title"></h2>
+    </div>
+    <div class="text-settings"><h3>스타일</h3><div id="text-form"></div></div>
+   </div>
+   <div class="design-page" data-page="color" hidden>
+    <div class="sub-header">
+      <button type="button" class="back" data-back aria-label="디자인 목록으로 돌아가기"><img src="assets/icon-back.svg" alt=""></button>
+      <h2>색상</h2>
+      <button type="button" class="link-all" id="link-all" disabled></button>
+    </div>
+    <div class="color-settings" id="color-settings"></div>
+    <div class="size-reset"><button class="btn outlined sm block" type="button" id="color-reset" disabled>설정 초기화</button></div>
+   </div>
    <div class="design-page" data-page="logo">
     <div class="sub-header">
       <button type="button" class="back" data-back aria-label="디자인 목록으로 돌아가기"><img src="assets/icon-back.svg" alt=""></button>
       <h2>로고 표시 방식</h2>
     </div>
     <div class="logo-settings">
-      <p class="logo-intro">헤더 상태에 따라 어떤 로고를 표시할지 설정해 주세요.</p>
+      <p class="logo-intro" id="logo-intro">헤더 상태에 따라 어떤 로고를 표시할지 설정해 주세요.</p>
+      <div class="logo-single" id="logo-single" hidden>
+        <div class="text"><strong>등록한 로고</strong><small>모든 헤더에 표시돼요</small></div>
+        <span class="thumb"><img alt=""></span>
+      </div>
       <div class="logo-notice" id="logo-notice" role="status" hidden></div>
-      <section class="logo-group" data-needs-logo>
-        <h3>첫 섹션과 겹치지 않을 때</h3>
-        <p>헤더가 첫 섹션과 겹치지 않을 때, 스크롤 시, 메뉴 · 검색창을 열었을 때 적용돼요.</p>
+      <section class="logo-group" id="logo-base" data-needs-logo>
+        <h3 id="logo-base-title">첫 섹션과 겹치지 않을 때</h3>
+        <p id="logo-base-desc"></p>
         <fieldset class="logo-field">
           <legend class="sr">사용할 로고</legend>
           <div class="logo-options">
-            <label class="logo-option"><input type="radio" name="logo-base" value="dark" checked><span class="card"><span class="thumb"><img src="assets/logo-dark.png" alt=""></span><span class="cap">밝은 배경용 로고</span></span></label>
-            <label class="logo-option"><input type="radio" name="logo-base" value="white"><span class="card"><span class="thumb dark"><img src="assets/logo-white.png" alt=""></span><span class="cap">어두운 배경용 로고</span></span></label>
+            <label class="logo-option"><input type="radio" name="logo-base" value="dark" checked><span class="card"><span class="thumb"><img src="assets/logo-dark.png" alt=""></span><span class="cap">어두운 로고</span></span></label>
+            <label class="logo-option"><input type="radio" name="logo-base" value="white"><span class="card"><span class="thumb dark"><img src="assets/logo-white.png" alt=""></span><span class="cap">밝은 로고</span></span></label>
           </div>
         </fieldset>
       </section>
-      <section class="logo-group" data-needs-logo>
+      <section class="logo-group" data-needs-logo data-needs-overlap>
         <h3>첫 섹션과 겹칠 때</h3>
         <p>헤더가 첫 섹션과 겹칠 때 적용돼요. 배경 밝기별로 고를 수 있어요.</p>
         <fieldset class="logo-field">
           <legend>어두운 배경 위</legend>
           <div class="logo-options">
-            <label class="logo-option"><input type="radio" name="logo-overlapDark" value="dark"><span class="card"><span class="thumb"><img src="assets/logo-dark.png" alt=""></span><span class="cap">밝은 배경용 로고</span></span></label>
-            <label class="logo-option"><input type="radio" name="logo-overlapDark" value="white" checked><span class="card"><span class="thumb dark"><img src="assets/logo-white.png" alt=""></span><span class="cap">어두운 배경용 로고</span></span></label>
+            <label class="logo-option"><input type="radio" name="logo-overlapDark" value="dark"><span class="card"><span class="thumb"><img src="assets/logo-dark.png" alt=""></span><span class="cap">어두운 로고</span></span></label>
+            <label class="logo-option"><input type="radio" name="logo-overlapDark" value="white" checked><span class="card"><span class="thumb dark"><img src="assets/logo-white.png" alt=""></span><span class="cap">밝은 로고</span></span></label>
           </div>
         </fieldset>
         <fieldset class="logo-field">
           <legend>밝은 배경 위</legend>
           <div class="logo-options">
-            <label class="logo-option"><input type="radio" name="logo-overlapLight" value="dark" checked><span class="card"><span class="thumb"><img src="assets/logo-dark.png" alt=""></span><span class="cap">밝은 배경용 로고</span></span></label>
-            <label class="logo-option"><input type="radio" name="logo-overlapLight" value="white"><span class="card"><span class="thumb dark"><img src="assets/logo-white.png" alt=""></span><span class="cap">어두운 배경용 로고</span></span></label>
+            <label class="logo-option"><input type="radio" name="logo-overlapLight" value="dark" checked><span class="card"><span class="thumb"><img src="assets/logo-dark.png" alt=""></span><span class="cap">어두운 로고</span></span></label>
+            <label class="logo-option"><input type="radio" name="logo-overlapLight" value="white"><span class="card"><span class="thumb dark"><img src="assets/logo-white.png" alt=""></span><span class="cap">밝은 로고</span></span></label>
           </div>
         </fieldset>
       </section>
@@ -563,6 +972,13 @@
    </div>
   </div>
   <div class="proto-state">
+    <div class="proto-plan"><span id="plan-label">텍스트 스타일 시안</span>
+      <div class="segmented plan-switch" id="plan-switch" role="group" aria-labelledby="plan-label">
+        <button type="button" data-plan="a" aria-pressed="true">A안</button>
+        <button type="button" data-plan="b" aria-pressed="false">B안</button>
+      </div>
+    </div>
+    <label class="proto-bg">Appendix · 실제 배경색 반영<input type="checkbox" class="switch" role="switch" id="proto-bg"></label>
     <span id="proto-label">프로토타입용 · 로고 등록 상태</span>
     <button type="button" class="proto-btn" id="proto-btn" aria-labelledby="proto-label proto-btn" aria-haspopup="menu" aria-expanded="false"><span></span><img src="assets/icon-chevron-down.svg" alt=""></button>
     <div class="proto-menu" id="proto-menu" role="menu" hidden></div>
@@ -570,10 +986,18 @@
       <option value="example" selected>예시 로고 (최초 진입)</option>
       <option value="both">두 버전 모두 등록</option>
       <option value="color">유채색 로고 하나만 등록</option>
-      <option value="dark">밝은 배경용만 등록</option>
-      <option value="white">어두운 배경용만 등록</option>
+      <option value="dark">어두운 로고만 등록</option>
+      <option value="white">밝은 로고만 등록</option>
       <option value="none">등록된 로고 없음</option>
       <option value="custom" hidden>직접 변경함</option>
+      <optgroup label="로고 형태 테스트">
+        <option value="shape-symbol">심볼형</option>
+        <option value="shape-stacked">심볼 + 텍스트 (세로)</option>
+        <option value="shape-inline">심볼 + 텍스트 (가로)</option>
+        <option value="shape-two-line">두 줄 텍스트형</option>
+        <option value="shape-wide">가로로 긴 텍스트형</option>
+        <option value="shape-script">얇은 필기체형</option>
+      </optgroup>
     </select>
   </div>
 </aside>
@@ -622,6 +1046,19 @@
     </div>
   </div>
 </main>
+<div class="off-tip" id="off-tip" role="tooltip" hidden></div>
+<div class="off-tip" id="link-tip" role="tooltip" hidden></div>
+<div class="color-pop" id="color-pop" role="dialog" hidden></div>
+<dialog class="confirm" id="size-confirm" aria-labelledby="size-confirm-title" aria-describedby="size-confirm-text">
+  <h2 id="size-confirm-title">크기 및 폰트를 초기화할까요?</h2>
+  <p id="size-confirm-text">현재 수정한 크기 및 폰트 설정값은 모두 초기화됩니다.</p>
+  <div class="confirm-btns"><button class="btn" type="button" data-cancel>취소</button><button class="btn danger" type="button" data-ok>설정 초기화</button></div>
+</dialog>
+<dialog class="confirm" id="color-confirm" aria-labelledby="color-confirm-title" aria-describedby="color-confirm-text">
+  <h2 id="color-confirm-title">색상 설정을 초기화할까요?</h2>
+  <p id="color-confirm-text">현재 수정한 색상 설정값은 모두 초기화됩니다.</p>
+  <div class="confirm-btns"><button class="btn" type="button" data-cancel>취소</button><button class="btn danger" type="button" data-ok>설정 초기화</button></div>
+</dialog>
 
 <script>
 (() => {
@@ -630,22 +1067,69 @@
   const SEARCH = { query: 'Product', results: ['Product Name', 'CH 03 Essence Lounge Desert Taupe', 'Square Moduler Coffee Table', 'Handcrafted Solid Oak Object Natural Finish'] };
   const SUB = ['New Arrivals', 'Essentials', 'Classics', 'Jackets', 'Tops', 'Skirts', 'Dresses', 'Accessories'];
 
-  // which storefront header design the preview shows: '5A' = Set 5 (desktop) + Set A (mobile), text header that turns
-  // transparent over the first section; '8L' = Set 8 + Set L, a white card floating over the page
+  // the storefront header designs: '5A' = Set 5 (desktop) + Set A (mobile), text header; '11I' = Set 11 + Set I, icon
+  // header with drawers. Both turn transparent over the first section. '8L' = Set 8 + Set L, a white card floating
+  // over the page: left out of the 헤더 유형 list for now, its rendering stays in place.
+  // '2C' = Set 2 + Set C, text menu with icon utilities: always solid and above the first section, it can't overlap it
+  // menu order: can overlap the first section → can't, and text → icon inside each
+  const HEADER_TYPES = {
+    '5A': { name: 'Set 5 + Set A', desc: '텍스트형', overlap: true },
+    '11I': { name: 'Set 11 + Set I', desc: '아이콘형', overlap: true },
+    '2C': { name: 'Set 2 + Set C', desc: '텍스트 + 아이콘형', overlap: false },
+  };
   let headerSet = '5A';
-  // the switch for this is out of the top bar for now, so the preview always shows Set 5 + A; the Set 8 + L
-  // rendering below stays in place for when the switch comes back
+  let hasSub = true;   // prototype: whether the shop has added any sub menu (2depth)
   document.body.dataset.headerSet = headerSet;
   const is8L = () => headerSet === '8L';
+  const is11I = () => headerSet === '11I';
+  const is2C = () => headerSet === '2C';
+  const canOverlap = () => !is2C();
   const ICON = {
     menu: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M8 9.6h14M8 15h14M8 20.4h14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>',
     bag: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M8.6 11.6h12.8v10.8H8.6z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 11.6V9.4a3 3 0 0 1 6 0v2.2" stroke="currentColor" stroke-width="1.2"/></svg>',
     close: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M9 9l12 12M21 9L9 21" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>',
   };
 
+  // Set 11 + I icons, as exported from Figma with the fill following the header's text colour
+  const ICON_11I = {
+    desktop: {
+      menu: '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M18.8669 8.14746C18.9774 8.14746 19.0669 8.237 19.0669 8.34746V8.98678C19.0669 9.09724 18.9774 9.18678 18.8669 9.18678H7.13359C7.02314 9.18678 6.93359 9.09724 6.93359 8.98678V8.34746C6.93359 8.237 7.02314 8.14746 7.13359 8.14746H18.8669Z" fill="currentColor"/><path d="M18.8669 12.4808C18.9774 12.4808 19.0669 12.5703 19.0669 12.6808V13.3201C19.0669 13.4306 18.9774 13.5201 18.8669 13.5201H7.13359C7.02314 13.5201 6.93359 13.4306 6.93359 13.3201V12.6808C6.93359 12.5703 7.02314 12.4808 7.13359 12.4808H18.8669Z" fill="currentColor"/><path d="M18.8669 16.8141C18.9774 16.8141 19.0669 16.9037 19.0669 17.0141V17.6535C19.0669 17.7639 18.9774 17.8535 18.8669 17.8535H7.13359C7.02314 17.8535 6.93359 17.7639 6.93359 17.6535V17.0141C6.93359 16.9037 7.02314 16.8141 7.13359 16.8141H18.8669Z" fill="currentColor"/></svg>',
+      search: '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M12.1626 6.66797C15.0456 6.6682 17.3835 9.00523 17.3837 11.8883C17.3837 13.2813 16.8359 14.5457 15.9466 15.4819L19.0113 18.5457C19.0787 18.6133 19.0786 18.7226 19.0113 18.7903L18.7667 19.0366L18.5204 19.2812C18.4527 19.3486 18.3434 19.3486 18.2758 19.2812L15.1578 16.1632C14.3097 16.7587 13.2774 17.1094 12.1626 17.1094C9.27926 17.1094 6.94141 14.7716 6.94141 11.8883C6.94159 9.00513 9.27937 6.66803 12.1626 6.66797ZM12.1626 7.70729C9.85375 7.70736 7.98176 9.5795 7.98158 11.8883C7.98158 14.1972 9.85364 16.0692 12.1626 16.0693C14.4713 16.069 16.3436 14.1971 16.3436 11.8883C16.3434 9.5796 14.4712 7.70752 12.1626 7.70729Z" fill="currentColor"/></svg>',
+      account: '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M15.5122 9.96706C15.5122 8.57898 14.3866 7.45339 12.9986 7.45339C11.6105 7.45339 10.4849 8.57898 10.4849 9.96706C10.4849 11.3551 11.6105 12.4807 12.9986 12.4807C14.3866 12.4807 15.5122 11.3551 15.5122 9.96706ZM16.5516 9.96706C16.5516 11.9295 14.961 13.5201 12.9986 13.5201C11.0361 13.5201 9.44557 11.9295 9.44557 9.96706C9.44557 8.00461 11.0361 6.41406 12.9986 6.41406C14.961 6.41406 16.5516 8.00461 16.5516 9.96706Z" fill="currentColor"/><path d="M12.9977 15.0807C15.121 15.0777 17.213 15.5722 19.0839 16.5212L19.2585 16.6096C19.3258 16.6436 19.3682 16.7126 19.3682 16.7881V19.3867C19.3682 19.4972 19.2787 19.5867 19.1682 19.5867H6.82891C6.71845 19.5867 6.62891 19.4972 6.62891 19.3867V16.7881C6.62891 16.7126 6.67132 16.6436 6.73861 16.6096L6.91328 16.5212C8.78365 15.5724 10.875 15.0779 12.9977 15.0807ZM12.9977 16.1201C11.1862 16.1174 9.4018 16.5077 7.78275 17.2556C7.71264 17.2879 7.66823 17.3584 7.66823 17.4356V18.3474C7.66823 18.4579 7.75777 18.5474 7.86823 18.5474H18.1289C18.2394 18.5474 18.3289 18.4579 18.3289 18.3474V17.4356C18.3289 17.3584 18.2845 17.2879 18.2144 17.2556C16.5953 16.5077 14.811 16.1174 12.9994 16.1201H12.9977Z" fill="currentColor"/></svg>',
+      bag: '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M15.6738 6.25391C16.0567 6.25391 16.367 6.565 16.367 6.94792V8.92077H18.7571C18.8528 8.92077 18.9306 8.99854 18.9306 9.09427V19.5738L18.9272 19.6085C18.9108 19.6872 18.8407 19.7465 18.7571 19.7465H7.23991L7.20521 19.7431C7.13752 19.7294 7.08384 19.6761 7.06979 19.6085L7.06641 19.5738V9.09427C7.06641 9.01039 7.12606 8.94019 7.20521 8.92415L7.23991 8.92077H9.62917V6.94792C9.62917 6.565 9.93941 6.25391 10.3223 6.25391H15.6738ZM8.10658 18.7072H17.8904V9.96094H16.367V10.8081H15.3268V9.96094H10.6685V10.8081H9.62917V9.96094H8.10658V18.7072ZM10.6685 8.92077H15.3268V7.29408H10.6685V8.92077Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg>',
+      close: '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M18.2496 8.20258C18.3278 8.28069 18.3278 8.40733 18.2496 8.48543L13.8767 12.8575C13.7986 12.9356 13.7986 13.0623 13.8767 13.1404L18.2503 17.5132C18.3285 17.5913 18.3284 17.7181 18.2502 17.7962L18.0238 18.0221L17.7979 18.2485C17.7198 18.3267 17.593 18.3268 17.5149 18.2486L13.1421 13.8751C13.064 13.7969 12.9373 13.7969 12.8592 13.8751L8.48644 18.2486C8.40827 18.3268 8.28151 18.3267 8.20342 18.2485L7.97754 18.0221L7.75112 17.7962C7.67286 17.7181 7.67279 17.5913 7.75096 17.5132L12.1238 13.1404C12.2019 13.0623 12.2019 12.9356 12.1238 12.8575L7.75246 8.48543C7.67437 8.40732 7.67438 8.2807 7.75248 8.2026L8.20429 7.75078C8.28239 7.67268 8.40902 7.67268 8.48712 7.75077L12.8593 12.1221C12.9374 12.2002 13.064 12.2002 13.1421 12.1221L17.515 7.75075C17.5931 7.67266 17.7197 7.67268 17.7978 7.75077L18.2496 8.20258Z" fill="currentColor"/></svg>',
+    },
+    mobile: {
+      menu: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M21.8 9.40039C21.9105 9.40039 22 9.48993 22 9.60039V10.3996C22 10.5101 21.9105 10.5996 21.8 10.5996H8.2C8.08954 10.5996 8 10.5101 8 10.3996V9.60039C8 9.48993 8.08954 9.40039 8.2 9.40039H21.8Z" fill="currentColor"/><path d="M21.8 14.4004C21.9105 14.4004 22 14.4899 22 14.6004V15.3996C22 15.5101 21.9105 15.5996 21.8 15.5996H8.2C8.08954 15.5996 8 15.5101 8 15.3996V14.6004C8 14.4899 8.08954 14.4004 8.2 14.4004H21.8Z" fill="currentColor"/><path d="M21.8 19.4004C21.9105 19.4004 22 19.4899 22 19.6004V20.3996C22 20.5101 21.9105 20.5996 21.8 20.5996H8.2C8.08954 20.5996 8 20.5101 8 20.3996V19.6004C8 19.4899 8.08954 19.4004 8.2 19.4004H21.8Z" fill="currentColor"/></svg>',
+      search: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M14.0322 7.69397C17.3588 7.69423 20.0564 10.3908 20.0566 13.7174C20.0566 15.3248 19.4245 16.7836 18.3984 17.8639L21.9346 21.399C22.0124 21.477 22.0123 21.6032 21.9346 21.6813L21.6523 21.9655L21.3682 22.2477C21.2901 22.3254 21.1639 22.3255 21.0859 22.2477L17.4883 18.65C16.5097 19.3371 15.3186 19.7417 14.0322 19.7418C10.7053 19.7417 8.00781 17.0443 8.00781 13.7174C8.00802 10.3907 10.7055 7.69405 14.0322 7.69397ZM14.0322 8.89319C11.3682 8.89326 9.20822 11.0534 9.20801 13.7174C9.20801 16.3816 11.3681 18.5416 14.0322 18.5416C16.6962 18.5414 18.8564 16.3815 18.8564 13.7174C18.8562 11.0535 16.6961 8.89345 14.0322 8.89319Z" fill="currentColor"/></svg>',
+      bag: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M18.0869 7.21582C18.5287 7.21582 18.8867 7.57478 18.8867 8.0166V10.293H21.6445C21.755 10.293 21.8447 10.3827 21.8447 10.4932V22.585L21.8408 22.625C21.8219 22.7158 21.7409 22.7842 21.6445 22.7842H8.35547L8.31543 22.7803C8.23732 22.7645 8.17539 22.703 8.15918 22.625L8.15527 22.585V10.4932C8.15527 10.3964 8.2241 10.3154 8.31543 10.2969L8.35547 10.293H11.1123V8.0166C11.1123 7.57477 11.4703 7.21582 11.9121 7.21582H18.0869ZM9.35547 21.585H20.6445V11.4932H18.8867V12.4707H17.6865V11.4932H12.3115V12.4707H11.1123V11.4932H9.35547V21.585ZM12.3115 10.293H17.6865V8.41602H12.3115V10.293Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg>',
+      close: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M21.0783 9.4865C21.1564 9.56461 21.1564 9.69125 21.0783 9.76935L15.9891 14.8576C15.911 14.9357 15.911 15.0623 15.9891 15.1405L21.0791 20.2295C21.1573 20.3077 21.1572 20.4344 21.0789 20.5125L20.7959 20.7949L20.5135 21.078C20.4354 21.1562 20.3087 21.1563 20.2305 21.0781L15.1414 15.9881C15.0633 15.91 14.9367 15.91 14.8586 15.9881L9.76951 21.0781C9.69135 21.1563 9.56458 21.1562 9.4865 21.078L9.2041 20.7949L8.92104 20.5125C8.84279 20.4344 8.84271 20.3077 8.92088 20.2295L14.01 15.1404C14.0881 15.0623 14.0881 14.9357 14.01 14.8576L8.92265 9.76935C8.84455 9.69124 8.84456 9.56462 8.92266 9.48652L9.4875 8.92168C9.5656 8.84358 9.69222 8.84358 9.77033 8.92167L14.8586 14.009C14.9367 14.0871 15.0633 14.0871 15.1414 14.009L20.2306 8.92164C20.3088 8.84356 20.4354 8.84357 20.5135 8.92167L21.0783 9.4865Z" fill="currentColor"/></svg>',
+    },
+    plus: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10.3328 5C10.4249 5 10.4997 5.07478 10.4997 5.16683V9.50033H14.8332C14.9252 9.50033 15 9.57511 15 9.66715V10.3328C15 10.4249 14.9252 10.4997 14.8332 10.4997H10.4997V14.8332C10.4997 14.9252 10.4249 15 10.3328 15H9.66715C9.57511 15 9.50033 14.9252 9.50033 14.8332V10.4997H5.16683C5.07478 10.4997 5 10.4249 5 10.3328V9.66715C5 9.57511 5.07478 9.50033 5.16683 9.50033H9.50033V5.16683C9.50033 5.07478 9.57511 5 9.66715 5H10.3328Z" fill="currentColor"/></svg>',
+    minus: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15 10.3327C15 10.4247 14.9254 10.4993 14.8333 10.4993L5.16667 10.4993C5.07462 10.4993 5 10.4247 5 10.3327L5 9.66667C5 9.57462 5.07462 9.5 5.16667 9.5L14.8333 9.5C14.9254 9.5 15 9.57462 15 9.66667V10.3327Z" fill="currentColor"/></svg>',
+  };
+
+  // Set 2 + C icons, the same on both devices. down … go are the small ones in the menu and the search field
+  const ICON_2C = {
+    search: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M14.0322 7.69336C17.3588 7.69362 20.0564 10.3902 20.0566 13.7168C20.0566 15.3242 19.4245 16.783 18.3984 17.8633L21.9346 21.3984C22.0124 21.4764 22.0123 21.6026 21.9346 21.6807L21.6523 21.9648L21.3682 22.2471C21.2901 22.3248 21.1639 22.3249 21.0859 22.2471L17.4883 18.6494C16.5097 19.3365 15.3186 19.7411 14.0322 19.7412C10.7053 19.7411 8.00781 17.0437 8.00781 13.7168C8.00802 10.3901 10.7055 7.69343 14.0322 7.69336ZM14.0322 8.89258C11.3682 8.89265 9.20822 11.0528 9.20801 13.7168C9.20801 16.381 11.3681 18.5409 14.0322 18.541C16.6962 18.5408 18.8564 16.3808 18.8564 13.7168C18.8562 11.0529 16.6961 8.89284 14.0322 8.89258Z" fill="currentColor"/></svg>',
+    account: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M17.9004 11.5C17.9004 9.89837 16.6016 8.59961 15 8.59961C13.3984 8.59961 12.0996 9.89837 12.0996 11.5C12.0996 13.1016 13.3984 14.4004 15 14.4004C16.6016 14.4004 17.9004 13.1016 17.9004 11.5ZM19.0996 11.5C19.0996 13.7644 17.2644 15.5996 15 15.5996C12.7356 15.5996 10.9004 13.7644 10.9004 11.5C10.9004 9.23563 12.7356 7.40039 15 7.40039C17.2644 7.40039 19.0996 9.23563 19.0996 11.5Z" fill="currentColor"/><path d="M14.999 17.4004C17.449 17.3969 19.8628 17.9674 22.0215 19.0625L22.2399 19.173C22.3072 19.2071 22.3496 19.2761 22.3496 19.3515V22.3996C22.3496 22.5101 22.2601 22.5996 22.1496 22.5996H7.85039C7.73993 22.5996 7.65039 22.5101 7.65039 22.3996V19.3515C7.65039 19.2761 7.69281 19.2071 7.7601 19.173L7.97852 19.0625C10.1366 17.9677 12.5497 17.3971 14.999 17.4004ZM14.999 18.5996C12.9022 18.5966 10.8369 19.0497 8.96409 19.918C8.89402 19.9505 8.84961 20.0209 8.84961 20.0981V21.2004C8.84961 21.3108 8.93915 21.4004 9.04961 21.4004H20.9504C21.0608 21.4004 21.1504 21.3108 21.1504 21.2004V20.0981C21.1504 20.0209 21.106 19.9505 21.0359 19.918C19.1631 19.0497 17.0978 18.5966 15.001 18.5996H14.999Z" fill="currentColor"/></svg>',
+    bag: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M18.0879 7.21484C18.5297 7.21484 18.8877 7.5738 18.8877 8.01562V10.292H21.6455C21.756 10.292 21.8457 10.3817 21.8457 10.4922V22.584L21.8418 22.624C21.8229 22.7148 21.7419 22.7832 21.6455 22.7832H8.35645L8.31641 22.7793C8.2383 22.7635 8.17637 22.702 8.16016 22.624L8.15625 22.584V10.4922C8.15625 10.3954 8.22508 10.3144 8.31641 10.2959L8.35645 10.292H11.1133V8.01562C11.1133 7.5738 11.4713 7.21484 11.9131 7.21484H18.0879ZM9.35645 21.584H20.6455V11.4922H18.8877V12.4697H17.6875V11.4922H12.3125V12.4697H11.1133V11.4922H9.35645V21.584ZM12.3125 10.292H17.6875V8.41504H12.3125V10.292Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg>',
+    close: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M21.0783 9.48747C21.1564 9.56558 21.1564 9.69222 21.0783 9.77033L15.9891 14.8586C15.911 14.9367 15.911 15.0633 15.9891 15.1414L21.0791 20.2305C21.1573 20.3087 21.1572 20.4354 21.0789 20.5135L20.7959 20.7959L20.5135 21.0789C20.4354 21.1572 20.3087 21.1573 20.2305 21.0791L15.1414 15.9891C15.0633 15.911 14.9367 15.911 14.8586 15.9891L9.76951 21.0791C9.69135 21.1573 9.56458 21.1572 9.4865 21.0789L9.2041 20.7959L8.92104 20.5135C8.84279 20.4354 8.84271 20.3087 8.92088 20.2305L14.01 15.1414C14.0881 15.0633 14.0881 14.9367 14.01 14.8586L8.92265 9.77033C8.84455 9.69222 8.84456 9.5656 8.92266 9.4875L9.4875 8.92266C9.5656 8.84456 9.69222 8.84455 9.77033 8.92265L14.8586 14.01C14.9367 14.0881 15.0633 14.0881 15.1414 14.01L20.2306 8.92262C20.3088 8.84454 20.4354 8.84455 20.5135 8.92265L21.0783 9.48747Z" fill="currentColor"/></svg>',
+    menu: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M21.8 9.40039C21.9105 9.40039 22 9.48993 22 9.60039V10.3996C22 10.5101 21.9105 10.5996 21.8 10.5996H8.2C8.08954 10.5996 8 10.5101 8 10.3996V9.60039C8 9.48993 8.08954 9.40039 8.2 9.40039H21.8Z" fill="currentColor"/><path d="M21.8 14.4004C21.9105 14.4004 22 14.4899 22 14.6004V15.3996C22 15.5101 21.9105 15.5996 21.8 15.5996H8.2C8.08954 15.5996 8 15.5101 8 15.3996V14.6004C8 14.4899 8.08954 14.4004 8.2 14.4004H21.8Z" fill="currentColor"/><path d="M21.8 19.4004C21.9105 19.4004 22 19.4899 22 19.6004V20.3996C22 20.5101 21.9105 20.5996 21.8 20.5996H8.2C8.08954 20.5996 8 20.5101 8 20.3996V19.6004C8 19.4899 8.08954 19.4004 8.2 19.4004H21.8Z" fill="currentColor"/></svg>',
+    back: '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M9.54839 20.7753C9.46841 20.8515 9.34179 20.8484 9.2656 20.7684L4.16528 15.4133C3.94488 15.1817 3.94494 14.8178 4.16528 14.5861L9.2656 9.23005C9.34179 9.15004 9.46841 9.14696 9.5484 9.22317L10.1279 9.77536C10.2079 9.85154 10.211 9.97812 10.1348 10.0581L5.56031 14.8613C5.48675 14.9385 5.48675 15.0599 5.56031 15.1372L10.1348 19.9404C10.211 20.0203 10.2079 20.1469 10.1279 20.2231L9.54839 20.7753Z" fill="currentColor"/></svg>',
+    down: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M11.8515 6.39257C11.9023 6.44589 11.9003 6.5303 11.8469 6.58109L8.27683 9.98131C8.12241 10.1282 7.87985 10.1282 7.7254 9.98131L4.15467 6.58109C4.10133 6.5303 4.09928 6.44588 4.15008 6.39256L4.51821 6.0062C4.569 5.9529 4.65338 5.95085 4.70669 6.00163L7.90884 9.05128C7.96033 9.10033 8.04125 9.10033 8.09274 9.05128L11.2949 6.00163C11.3482 5.95085 11.4326 5.9529 11.4834 6.0062L11.8515 6.39257Z" fill="currentColor"/></svg>',
+    up: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M11.8515 9.60713C11.9023 9.55381 11.9003 9.46939 11.8469 9.4186L8.27683 6.01839C8.12241 5.87146 7.87985 5.87149 7.7254 6.01839L4.15467 9.4186C4.10133 9.46939 4.09928 9.55381 4.15008 9.60714L4.51821 9.99349C4.569 10.0468 4.65338 10.0488 4.70669 9.99807L7.90884 6.94841C7.96033 6.89937 8.04125 6.89937 8.09274 6.94841L11.2949 9.99807C11.3482 10.0488 11.4326 10.0468 11.4834 9.99349L11.8515 9.60713Z" fill="currentColor"/></svg>',
+    right: '<svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true"><path d="M10.2357 4.40824C10.2924 4.35426 10.382 4.35644 10.436 4.4131L14.0487 8.20633C14.2049 8.3704 14.2048 8.62813 14.0487 8.79223L10.436 12.5861C10.382 12.6428 10.2924 12.645 10.2357 12.591L9.82519 12.1999C9.76856 12.1459 9.76638 12.0562 9.82033 11.9996L13.0606 8.59733C13.1127 8.54261 13.1127 8.45664 13.0606 8.40193L9.82033 4.99965C9.76638 4.943 9.76856 4.85335 9.82519 4.79939L10.2357 4.40824Z" fill="currentColor"/></svg>',
+    find: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M9.15706 3.87695C11.9292 3.87717 14.1772 6.12432 14.1774 8.89648C14.1774 10.236 13.6506 11.4516 12.7956 12.3519L15.7423 15.2979C15.8072 15.3629 15.8071 15.468 15.7423 15.533L15.5072 15.7699L15.2703 16.005C15.2053 16.0698 15.1002 16.0699 15.0352 16.005L12.0371 13.007C11.2216 13.5796 10.229 13.9167 9.15706 13.9168C6.38466 13.9168 4.13672 11.6689 4.13672 8.89648C4.13689 6.12422 6.38476 3.87702 9.15706 3.87695ZM9.15706 4.8763C6.93705 4.87636 5.13705 6.6765 5.13688 8.89648C5.13688 11.1166 6.93694 12.9166 9.15706 12.9167C11.377 12.9164 13.1772 11.1165 13.1772 8.89648C13.1771 6.6766 11.3769 4.87652 9.15706 4.8763Z" fill="currentColor"/></svg>',
+    go: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M11.4281 4.97761C11.4947 4.91416 11.6006 4.91671 11.6641 4.9833L16.3328 9.88565C16.394 9.94998 16.394 10.0508 16.3328 10.1151L11.6641 15.0183C11.6006 15.0849 11.4947 15.0874 11.4281 15.024L10.9455 14.5634C10.8788 14.4999 10.8763 14.3948 10.9398 14.3282L14.5848 10.5001H3.72542C3.63349 10.4999 3.55859 10.4252 3.55859 10.3332V9.66755C3.55859 9.57558 3.63349 9.50085 3.72542 9.50072H14.5848L10.9398 5.67259C10.8764 5.60592 10.8789 5.50083 10.9455 5.4374L11.1872 5.20791L11.4281 4.97761Z" fill="currentColor"/></svg>',
+  };
+
   /* ── templates ── */
-  const items = (list, current) => list.map(t => `<span class="sf-item${t === current ? ' current' : ''}">${t}</span>`).join('');
-  // which logo each header state uses: 'dark' = 밝은 배경용(어두운 로고), 'white' = 어두운 배경용(흰 로고)
+  const maskIcon = (name) => `<i class="mi" style="--mi:url(assets/${name}.svg)"></i>`;   // takes the text colour
+  // tx: the words of a text item in their own box, named by its role in 크기 및 폰트, so they can be marked while edited
+  const tx = (role, t) => `<span class="tx" data-tx="${role}">${t}</span>`;
+  const items = (list, current) => list.map(t => `<span class="sf-item${t === current ? ' current' : ''}">${tx('nav', t)}</span>`).join('');
+  // which logo each header state uses: 'dark' = 어두운 로고 (밝은 배경용), 'white' = 밝은 로고 (어두운 배경용)
   // base → 겹치지 않을 때 · 스크롤 이후 · 메뉴/검색창 열림, overlapDark / overlapLight → 첫 섹션과 겹칠 때
   const SHOP_NAME = 'kuoca';
   // the picks start from the header design's defaults and are kept per design. Set 8 + L stays a white card
@@ -653,6 +1137,8 @@
   const logosBySet = {
     '5A': { base: 'dark', overlapDark: 'white', overlapLight: 'dark' },
     '8L': { base: 'dark', overlapDark: 'dark', overlapLight: 'dark' },
+    '2C': { base: 'dark', overlapDark: 'dark', overlapLight: 'dark' },
+    '11I': { base: 'dark', overlapDark: 'white', overlapLight: 'dark' },
   };
   const logos = { ...logosBySet[headerSet] };   // what the user picked per slot
   const uploaded = { dark: true, white: true };                                 // which colour versions are registered
@@ -666,6 +1152,17 @@
     dark:  { src: 'assets/logo-example-dark.png',  name: 'imageName.png', size: '39 KB', example: true },
     white: { src: 'assets/logo-example-white.png', name: 'imageName.png', size: '39 KB', example: true },
   };
+  // prototype: real shop logos of different shapes, each as a dark and a white version, to try the size settings with
+  const SHAPES = Object.fromEntries([
+    ['symbol', 'Gielly_Green.png', 8, 8],
+    ['stacked', 'Marine_Serre.png', 16, 16],
+    ['inline', 'SSTR.png', 11, 11],
+    ['two-line', 'July_Orchid.png', 12, 12],
+    ['wide', 'Flamingo_Estate.png', 15, 15],
+    ['script', 'Object_and_Archive.png', 27, 24],
+  ].map(([key, name, dark, white]) => ['shape-' + key, {
+    dark: { src: `assets/logo-shapes/${key}-dark.png`, name, size: dark + ' KB' }, white: { src: `assets/logo-shapes/${key}-white.png`, name, size: white + ' KB' },
+  }]));
   const files = { dark: { ...EXAMPLE.dark }, white: { ...EXAMPLE.white } };   // first entry starts with the example logos       // the registered image per version
   // the logo a slot actually shows: the pick if registered, else the other version, else null (→ shop name as text)
   const effectiveLogo = (slot) => {
@@ -679,46 +1176,50 @@
   const logoImg = (slot) => `<span class="sf-logo" data-logo-slot="${slot}">${logoInner(slot)}</span>`;
   // below: what an open header shows under its bar (sub menu, search). Set 8 keeps it inside the same card.
   const desktopHeader = ({ cls = '', bg = '', logo = 'base', current = '', below = '' } = {}) => {
+    if (is2C()) return s2Desktop();
+    if (is11I()) return iHeader('desktop', { cls, bg, logo });
     const bgStyle = bg ? ` style="background-image:url(assets/${bg})"` : '';
     const bar = (attrs) => `
-    <div class="sf-header${attrs}>
+    <div class="sf-header${attrs}>${cls.includes('overlap') ? '<i class="ov-bg"></i>' : ''}
       <div class="sf-nav">${items(NAV, current)}</div>
       <div class="sf-nav">${items(UTIL, current)}</div>
       ${logoImg(logo)}
     </div>`;
     return is8L()
       ? `<div class="sf8-area ${cls}"${bgStyle}><div class="sf8-card">${bar('"')}${below}</div></div>`
-      : bar(` ${cls}"${bgStyle}`) + below;
+      : below ? `<div class="sf-sheet">${bar(` ${cls}"${bgStyle}`)}${below}</div>` : bar(` ${cls}"${bgStyle}`);
   };
-  const desktopExpanded = () => `<div class="sf-expanded">${SUB.map(t => `<div class="sf-sub">${t}</div>`).join('')}</div>`;
+  const desktopExpanded = () => `<div class="sf-expanded">${SUB.map(t => `<div class="sf-sub">${tx('sub', t)}</div>`).join('')}</div>`;
   const desktopSearch = () => `<div class="sf-searchbar">${field('sf-field', false, SEARCH.query)}</div>`
     + `<div class="sf-results"><div class="label">검색 결과</div><div>${SEARCH.results.map((t, i) => `<div class="item${i === 0 ? ' matched' : ''}">${t}</div>`).join('')}</div></div>`;
+  // Set 5: the page behind the open menu or search, under the overlay
+  const desktopOpen = (opts) => is2C() ? s2Screen(opts.current ? 'menu' : 'search') : is8L() ? desktopHeader(opts) : `<div class="sf-screen">${desktopHeader(opts)}<div class="sf-dim" data-act="close"></div></div>`;
   const lBar = (left, logo) => `
       <div class="sfl-bar">
         <div class="sfl-btn" data-act="toggle">${left}</div>
         <div class="sfl-btn">${ICON.bag}</div>
         ${logoImg(logo)}
       </div>`;
-  const mobileHeader = ({ cls = '', bg = '', logo = 'base' } = {}) => is8L() ? `
+  const mobileHeader = ({ cls = '', bg = '', logo = 'base' } = {}) => is2C() ? s2Mobile() : is11I() ? iHeader('mobile', { cls, bg, logo }) : is8L() ? `
     <div class="sfl-area ${cls}"${bg ? ` style="background-image:url(assets/${bg})"` : ''}>${lBar(ICON.menu, logo)}</div>` : `
-    <div class="sfm-header ${cls}"${bg ? ` style="background-image:url(assets/${bg})"` : ''}>
-      <div class="tap">Menu</div>
-      <div class="tap end">Bag [0]</div>
+    <div class="sfm-header ${cls}"${bg ? ` style="background-image:url(assets/${bg})"` : ''}>${cls.includes('overlap') ? '<i class="ov-bg"></i>' : ''}
+      <div class="tap">${tx('button', 'Menu')}</div>
+      <div class="tap end">${tx('button', 'Bag [0]')}</div>
       ${logoImg(logo)}
     </div>`;
   // typed: the field holds a query with the caret after it (search open); otherwise the placeholder
   const field = (cls, focused, typed = '') => `
     <div class="${cls}${focused ? ' focused' : ''}">
-      <span class="icon"><img src="assets/m-search.svg" alt=""></span>
+      <span class="icon">${maskIcon('m-search')}</span>
       ${typed ? `<span class="typed">${typed}<span class="caret"></span></span>` : `${focused ? '<span class="caret"></span>' : ''}
       <span class="ph">검색어를 입력하세요</span>`}
     </div>`;
   const mobileScreen = (body) => `
     <div class="sfm-screen">
       <div class="sfm-open-header">
-        <div class="navbtn">Close</div>
+        <div class="navbtn">${tx('button', 'Close')}</div>
         ${logoImg('base')}
-        <div class="navbtn end">Bag (0)</div>
+        <div class="navbtn end">${tx('button', 'Bag (0)')}</div>
       </div>
       <div class="sfm-body">${body}</div>
     </div>`;
@@ -731,26 +1232,87 @@
       <div class="sfl-search">${field('sfm-field', false, typed)}</div>
       <div class="sfl-results"><div class="label">검색 결과</div><div>${SEARCH.results.map(t => `<div class="item">${t}</div>`).join('')}</div></div>
     </div>`;
-  const mobileDepth1 = (focused, typed = '') => is8L() ? (typed ? lSearch(typed) : lScreen(`
-    <div class="sfl-menu">${NAV.map((t, i) => `<div class="d1"><span>${t}</span>${i === 0 ? '<img src="assets/m-chevron-right.svg" alt="">' : ''}</div>`).join('')}</div>
+  const mobileDepth1 = (focused, typed = '') => is2C() ? s2Mobile(typed ? 'search' : 'menu') : is8L() ? (typed ? lSearch(typed) : lScreen(`
+    <div class="sfl-menu">${NAV.map((t, i) => `<div class="d1"><span>${t}</span>${i === 0 && hasSub ? maskIcon('m-chevron-right') : ''}</div>`).join('')}</div>
     <div class="sfl-util"><div>Sign in</div><div>Search</div></div>`)) : mobileScreen(`
     <div>
       <div class="sfm-search">${field('sfm-field', focused, typed)}</div>
-      ${focused ? '' : `<div class="sfm-menu">${NAV.map((t, i) => `<div class="d1"><span>${t}</span>${i === 0 ? '<img src="assets/m-chevron-right.svg" alt="">' : ''}</div>`).join('')}</div>`}
+      ${focused ? '' : `<div class="sfm-menu">${NAV.map((t, i) => `<div class="d1"${i === 0 && hasSub ? ' data-act="sub"' : ''}><span>${tx('nav', t)}</span>${i === 0 && hasSub ? maskIcon('m-chevron-right') : ''}</div>`).join('')}</div>`}
     </div>
-    ${focused ? '' : '<div class="sfm-util"><div>Sign in</div></div>'}`);
-  const mobileDepth2 = () => is8L() ? lScreen(`
+    ${focused ? '' : `<div class="sfm-util"><div>${tx('util', 'Sign in')}</div></div>`}`);
+  const mobileDepth2 = () => is2C() ? s2Mobile('sub') : is8L() ? lScreen(`
     <div class="sfl-menu">
-      <div class="back"><img src="assets/m-chevron-left.svg" alt=""><span>Shop</span></div>
+      <div class="back">${maskIcon('m-chevron-left')}<span>Shop</span></div>
       ${SUB.map(t => `<div class="d2">${t}</div>`).join('')}
     </div>`) : mobileScreen(`
     <div>
       <div class="sfm-search">${field('sfm-field', false)}</div>
       <div class="sfm-menu">
-        <div class="back"><img src="assets/m-chevron-left.svg" alt=""><span>Shop</span></div>
-        ${SUB.map(t => `<div class="d2">${t}</div>`).join('')}
+        <div class="back" data-act="back">${maskIcon('m-chevron-left')}<span>${tx('sub', 'Shop')}</span></div>
+        ${SUB.map(t => `<div class="d2">${tx('sub', t)}</div>`).join('')}
       </div>
     </div>`);
+
+  // Set 11 + I. kind: 'desktop' | 'mobile'
+  const iBtn = (kind, icon, act = '', extra = '') => `<div class="sfi-btn"${act ? ` data-act="${act}"` : ''}>${(is2C() ? ICON_2C : ICON_11I[kind])[icon]}${extra}</div>`;
+  const iHeader = (kind, { cls = '', bg = '', logo = 'base' } = {}) => `
+    <div class="${kind === 'desktop' ? 'sf-header' : 'sfm-header'} sfi ${cls}"${bg ? ` style="background-image:url(assets/${bg})"` : ''}>${cls.includes('overlap') ? '<i class="ov-bg"></i>' : ''}
+      ${iBtn(kind, 'menu', 'toggle')}
+      <div class="sfi-utils">${iBtn(kind, 'search', 'search')}${kind === 'desktop' ? iBtn(kind, 'account') : ''}${iBtn(kind, 'bag', '', '<b class="cart-badge">2</b>')}</div>
+      ${logoImg(logo)}
+    </div>`;
+  // the drawer opens over the header, which keeps the look it had (under: iHeader options)
+  const iScreen = (kind, under, drawer, cls = '') => `
+    <div class="sfi-screen">${iHeader(kind, under)}<div class="sfi-dim" data-act="toggle"></div>
+      <div class="sfi-drawer ${cls}"><div class="sfi-top">${iBtn(kind, 'close', 'toggle')}</div>${drawer}</div>
+    </div>`;
+  const OVER_DARK = { cls: 'overlap on-dark', logo: 'overlapDark' };
+  const iMenu = (kind, sub, under = OVER_DARK) => iScreen(kind, under, `
+    <div class="sfi-menu">${NAV.map((t, i) => i || !hasSub ? `<div class="d1"><span>${tx('nav', t)}</span></div>`
+      : `<div class="d1" data-act="${sub ? 'back' : 'sub'}"><span>${tx('nav', t)}</span><i>${ICON_11I[sub ? 'minus' : 'plus']}</i></div>${sub ? `<div class="sfi-sub">${SUB.map(x => `<div>${tx('sub', x)}</div>`).join('')}</div>` : ''}`).join('')}</div>
+    <div class="sfi-util"><div>${tx('util', 'Sign in')}</div>${kind === 'desktop' ? `<div>${tx('util', 'Bag (0)')}</div>` : ''}</div>`);
+  const PRODUCTS = [
+    { img: 'search-product-1.jpg', name: 'Product Name', price: '120,000원', was: '200,000원' },
+    { img: 'search-product-2.jpg', name: 'CH 03 Essence Lounge Desert Taupe', price: '180,000원' },
+  ];
+  const iSearch = (kind, under = OVER_DARK) => iScreen(kind, under, `
+    <div class="sfi-field">${field('sf-field', false, SEARCH.query)}</div>
+    <div class="sfi-label">검색 결과</div>
+    ${kind === 'desktop'
+      ? `<div class="sfi-products">${PRODUCTS.map(p => `<div><img src="assets/${p.img}" alt="">${p.name}<div class="price">${p.price}${p.was ? `<s>${p.was}</s>` : ''}</div></div>`).join('')}</div>`
+      : `<div class="sfi-results">${SEARCH.results.map(t => `<div>${t}</div>`).join('')}</div>`}`, 'search');
+
+  // Set 2 + C. open: '' | 'menu' | 'search' on desktop, '' | 'menu' | 'sub' | 'search' on mobile
+  const s2Badge = '<b class="cart-badge">2</b>';
+  const s2Field = () => `<div class="s2-field"><span class="icon">${ICON_2C.find}</span><span class="typed">${SEARCH.query}<span class="caret"></span></span><span class="icon">${ICON_2C.go}</span></div>`;
+  const s2Shop = (open) => !hasSub ? `<span class="sf-item">${tx('nav', NAV[0])}</span>`
+    : `<span class="sf-item has-sub${open ? ' is-open' : ''}" data-act="toggle">${tx('nav', NAV[0])}${ICON_2C[open ? 'up' : 'down']}${open ? `<div class="s2-drop">${SUB.map(t => `<div class="sf-sub">${tx('sub', t)}</div>`).join('')}</div>` : ''}</span>`;
+  const s2Desktop = (open = '') => `
+    <div class="sf-header"><i class="s2-bg"></i>${logoImg('base')}${open === 'search'
+      ? `<div class="s2-search">${s2Field()}${iBtn('desktop', 'close', 'close')}</div>`
+      : `<div class="sf-nav s2-nav">${s2Shop(open === 'menu')}${items(NAV.slice(1))}</div>
+      <div class="sfi-utils">${iBtn('desktop', 'search', 'search')}${iBtn('desktop', 'account')}${iBtn('desktop', 'bag', '', s2Badge)}</div>`}
+    </div>`;
+  const s2Mobile = (open = '') => !open ? `
+    <div class="sfm-header">${logoImg('base')}<div class="sfi-utils">${iBtn('mobile', 'search', 'search')}${iBtn('mobile', 'bag', '', s2Badge)}${iBtn('mobile', 'menu', 'toggle')}</div></div>` : `
+    <div class="sfm-screen">
+      <div class="sfm-open-header">${open === 'sub' ? iBtn('mobile', 'back', 'back') + `<span class="s2-title">${NAV[0]}</span>` : ''}${iBtn('mobile', 'close', 'toggle')}</div>
+      <div class="sfm-body">${open === 'search' ? `<div class="s2-msearch">${s2Field()}</div>`
+        : open === 'sub' ? `<div class="sfm-menu">${SUB.map(t => `<div class="d2">${tx('sub', t)}</div>`).join('')}</div>`
+        : `<div class="sfm-menu">${NAV.map((t, i) => `<div class="d1"${i === 0 && hasSub ? ' data-act="sub"' : ''}><span>${tx('nav', t)}</span>${i === 0 && hasSub ? ICON_2C.right : ''}</div>`).join('')}</div>
+        <div class="sfm-util"><div>${tx('util', 'Sign in')}</div></div>`}</div>
+    </div>`;
+  // cuts the header's colour layer to the outline of the bar plus its open menu
+  const joinDrop = (drop) => {
+    const bar = drop.closest('.sf-header'), bg = bar?.querySelector('.s2-bg'), b = bar?.getBoundingClientRect(), d = drop.getBoundingClientRect();
+    if (!b?.width) return;   // in the view that is hidden
+    const k = bar.offsetWidth / b.width, n = (v) => (v * k).toFixed(2), H = n(b.height), l = n(d.left - b.left), rt = n(d.right - b.left), bottom = n(d.bottom - b.top);
+    bg.style.height = bottom + 'px';
+    bg.style.clipPath = `path('M0 0H${bar.offsetWidth}V${H}H${rt}V${bottom - 10}a10 10 0 0 1 -10 10H${+l + 10}a10 10 0 0 1 -10 -10V${H}H0Z')`;
+  };
+  const dropSize = new ResizeObserver(all => all.forEach(e => { if (e.target.isConnected) joinDrop(e.target); else dropSize.unobserve(e.target); }));
+  const watchDrops = (root) => root.querySelectorAll('.s2-drop').forEach(d => dropSize.observe(d));
+  const s2Screen = (open) => `<div class="s2-screen">${s2Desktop(open)}<div class="s2-page"></div></div>`;   // over the page, in 상태별 보기
 
   const frame = (kind, html, raised) => `<div class="frame ${kind} sf${raised ? ' raised' : ''}">${html}</div>`;
   const STATES = {
@@ -760,9 +1322,14 @@
     'overlap-light': () => frame('desktop', desktopHeader({ cls: 'overlap', bg: 'checker-light-desktop.png', logo: 'overlapLight' }))
                          + frame('mobile', mobileHeader({ cls: 'overlap', bg: 'checker-light-mobile.png', logo: 'overlapLight' })),
     'scrolled':      () => frame('desktop', desktopHeader()) + frame('mobile', mobileHeader()),
-    'menu-open':     () => frame('desktop', desktopHeader({ cls: 'is-open', current: 'Shop', below: desktopExpanded() }), true)
+    // without a sub menu only what still opens is shown: a text header has nothing to open on desktop, so it is the header alone
+    'menu-open':     () => !hasSub ? (is11I() ? frame('desktop', iMenu('desktop', false), true) + frame('mobile', iMenu('mobile', false), true)
+                                             : frame('desktop', desktopHeader()) + frame('mobile', mobileDepth1(false), true))
+                         : is11I() ? frame('desktop', iMenu('desktop', true), true) + frame('mobile', iMenu('mobile', false), true) + frame('mobile', iMenu('mobile', true), true)
+                         : frame('desktop', desktopOpen({ cls: 'is-open', current: 'Shop', below: desktopExpanded() }), true)
                          + frame('mobile', mobileDepth1(false), true) + frame('mobile', mobileDepth2(), true),
-    'search-open':   () => frame('desktop', desktopHeader({ cls: is8L() ? 'is-open' : '', below: desktopSearch() }), true)
+    'search-open':   () => is11I() ? frame('desktop', iSearch('desktop'), true) + frame('mobile', iSearch('mobile'), true)
+                         : frame('desktop', desktopOpen({ cls: is8L() ? 'is-open' : '', below: desktopSearch() }), true)
                          + frame('mobile', mobileDepth1(false, SEARCH.query), true),
   };
   /* ── state list ── */
@@ -775,14 +1342,14 @@
   // row with a sticky label column on the left
   const row = (key, { sub = false, frames = framesOf(key) } = {}) => `
     <div class="state-row">
-      <div class="state-label${sub ? ' sub' : ''}${TALL[key] ? ' top' : ''}"><span>${LABELS[key]}</span></div>
+      <div class="state-label${sub ? ' sub' : ''}${TALL[key] ? ' top' : ''}"><span>${key === 'default' && !canOverlap() ? '기본' : LABELS[key]}</span></div>
       ${frames}
     </div>`;
   // follows Figma 5733:243344: grey title bar per section, labels in a left column
   const stateList = () => `
       <section class="state-section"><div class="state-bar">페이지 최상단</div>
         ${row('default')}
-        <div class="state-group"><div class="group-label">첫 섹션과 겹칠 때</div>${row('overlap-dark', { sub: true })}${row('overlap-light', { sub: true })}</div>
+        ${canOverlap() ? `<div class="state-group"><div class="group-label">첫 섹션과 겹칠 때</div>${row('overlap-dark', { sub: true })}${row('overlap-light', { sub: true })}</div>` : ''}
       </section>
       <section class="state-section"><div class="state-bar">페이지 스크롤</div>${row('scrolled')}</section>
       <section class="state-section"><div class="state-bar">메뉴 · 검색창 열림</div>${row('menu-open')}${row('search-open')}</section>`;
@@ -790,12 +1357,110 @@
   function renderVariant() {
     canvasInner.innerHTML = stateList();
     canvasInner.dataset.variant = 'a';
-    // label rows are vertically centred against the frame's native height
+    watchDrops(canvasInner);
+    syncRowHeights();
+  }
+  // label rows are vertically centred against the frame's native height
+  function syncRowHeights() {
     canvasInner.querySelectorAll('.state-row').forEach(r => {
       const f = r.querySelector('.frame.desktop .sf8-area, .frame.desktop .sf-header');   // Set 8: the bar plus the card's margin
-      r.querySelector('.state-label').style.setProperty('--row-h', ((f && f.offsetHeight) || 63) + 'px');
+      r.querySelector('.state-label').style.setProperty('--row-h', is8L() ? ((f && f.offsetHeight) || 63) + 'px' : preview.style.getPropertyValue('--d-head'));
     });
   }
+
+  /* ── 크기 및 폰트: values ── */
+  // Framework E text styles (Figma Framework-E 8394:55575), 1rem = 14px. [name, desktop rem, mobile rem, weight]
+  // Framework E's button styles (버튼 L/M/S) are left out on purpose: they aren't offered for header text
+  const REM = 14;
+  const TEXT_STYLES = {
+    h1: ['제목 1', 4.286, 3.429, 500], h2: ['제목 2', 3.714, 2.857, 500], h3: ['제목 3', 2.857, 2.286, 500],
+    h4: ['제목 4', 2.286, 1.714, 500], h5: ['제목 5', 1.429, 1.286, 500],
+    p1: ['본문 1', 1.286, 1.143, 400], p2: ['본문 2', 1.143, 1.071, 400], p3: ['본문 3', 1, 1, 400], p4: ['본문 4', .929, .929, 400],
+    c1: ['캡션 1', .857, .857, 400], c2: ['캡션 2', .786, .786, 400],
+  };
+  // header text takes only size, weight and letter-spacing from a style. Its line-height is fixed at 120%, so the
+  // header and menu heights don't depend on the font or the global line-height; there is no control for it
+  const LINE_HEIGHT = 1.2;
+  const DEV = { d: { label: '데스크탑', width: 1920 }, m: { label: '모바일', width: 390 } };
+  // Framework E fluid rule. Desktop: (size − 1rem) × 0.0083 × width + 1rem, fixed at 1rem and below.
+  // Mobile: size × width / 390, fixed from 450px up. The previews are 1920 and 390 wide.
+  const fluid = (dev, rem) => {
+    const w = DEV[dev].width;
+    return dev === 'm' ? rem * REM * Math.min(w, 450) / 390 : rem <= 1 ? rem * REM : (rem - 1) * .0083 * w + REM;
+  };
+  const styleRem = (dev, key) => TEXT_STYLES[key][dev === 'd' ? 1 : 2];
+  // 로고 크기 · 헤더 높이 · 메뉴 간격 are mid-level values (hdt.glit-dev.com/debug/261016-header-test-left): up to 8 they
+  // are plain px, the part above 8 scales with the screen. 헤더 높이 is the bar's top and bottom padding, not its height
+  const MID_REF = { d: 1920, m: 390 };
+  const mid = (dev, n) => { const w = DEV[dev].width, base = Math.min(n, 8); return (dev === 'd' ? Math.max(w, 1200) : w) * (n - base) / MID_REF[dev] + base; };
+  const TEXT_LAYOUT = {
+    d: { logo: { label: '로고 크기', min: 8, max: 80 }, head: { label: '헤더 높이', min: 0, max: 60 }, gap: { label: '메뉴 간격', min: 0, max: 80 } },
+    m: { logo: { label: '로고 크기', min: 8, max: 60 }, head: { label: '헤더 높이', min: 0, max: 60 } },
+  };
+  const iconLayout = (o) => ({ logo: o.logo, head: o.head, icon: { label: '아이콘 크기', min: 16, max: 60 }, iconGap: { label: '아이콘 간 간격', min: 0, max: 60 } });
+  // each header type keeps its own controls and values, so switching types never mixes them
+  // Set 2's desktop icons have no control: they are 2.3 times the 상위 메뉴 text
+  const ICON_EM = 2.3;
+  const LAYOUTS = { '2C': { d: { ...TEXT_LAYOUT.d, iconGap: iconLayout(TEXT_LAYOUT.d).iconGap }, m: iconLayout(TEXT_LAYOUT.m) }, '5A': TEXT_LAYOUT, '11I': { d: iconLayout(TEXT_LAYOUT.d), m: iconLayout(TEXT_LAYOUT.m) } };
+  const layouts = {
+    '2C': { d: { logo: 15, head: 15, gap: 20, iconGap: 10 }, m: { logo: 15, head: 8, icon: 30, iconGap: 6 } },
+    '5A': { d: { logo: 19, head: 16, gap: 12 }, m: { logo: 19, head: 14 } },
+    '11I': { d: { logo: 15, head: 14, icon: 26, iconGap: 10 }, m: { logo: 15, head: 12, icon: 30, iconGap: 6 } },
+  };
+  const ICON_PAD = { d: 5, m: 3 };   // the icon buttons' own padding, not adjustable (--btn-pad)
+  // search text (field, results) is left out on purpose: it stays at its defined 13px (본문 4 size) / 120% and has no
+  // control. It may be opened up later if users ask for it
+  const MENU_ROLES = { nav: '상위 메뉴', sub: '하위 메뉴', util: '기본 메뉴' };
+  const ROLE_NOTE = { util: '로그인 · 장바구니' };   // what the item covers, under its name
+  const ROLES_BY_SET = {
+    '2C': { d: { nav: '상위 메뉴', sub: '하위 메뉴' }, m: MENU_ROLES },
+    '5A': { d: { nav: '상위 메뉴', sub: '하위 메뉴' }, m: { button: '헤더 버튼', ...MENU_ROLES } },
+    '11I': { d: MENU_ROLES, m: MENU_ROLES },
+  };
+  const headerFont = () => headerSet === '5A' ? 'Work Sans' : 'Inter';
+  // Set 11 draws its top-level menu in Medium: a style lighter than that keeps Medium, a custom style can change it
+  // and Set 2 + C everything but the desktop sub menu
+  const minWeight = (dev, role) => is2C() ? (dev === 'd' && role === 'sub' ? 0 : 500) : is11I() && dev === 'd' && role === 'nav' ? 500 : 0;
+  // style: a TEXT_STYLES key or 'custom'. weight: a setting of its own, kept when the style changes; null = not touched yet, the default style's. custom = { en, ko, size (px), weight, ls (%) }.
+  const texts = Object.fromEntries(Object.entries(ROLES_BY_SET).map(([set, devs]) => [set, Object.fromEntries(Object.entries(devs).map(([dev, roles]) =>
+    [dev, Object.fromEntries(Object.keys(roles).map(k => [k, { style: 'p4', weight: null, custom: null }]))]))]));
+  const SIZE_DEFAULTS = structuredClone({ layouts, texts });   // what 설정 초기화 goes back to
+  let LAYOUT, layout, ROLES, text;   // the current header type's
+  const useHeaderSet = () => { LAYOUT = LAYOUTS[headerSet]; layout = layouts[headerSet]; ROLES = ROLES_BY_SET[headerSet]; text = texts[headerSet]; };
+  useHeaderSet();
+  const isCustom = (dev, role) => text[dev][role].style === 'custom';
+  // everything about a text role as custom-style values
+  function textValues(dev, role) {
+    const t = text[dev][role], s = TEXT_STYLES[t.style];
+    return s ? { en: headerFont(), ko: 'Pretendard', size: Math.round(styleRem(dev, t.style) * REM), weight: t.weight ?? Math.max(s[3], minWeight(dev, role)), ls: 0 } : { ...t.custom };
+  }
+  const preview = document.querySelector('.preview');
+  function applySize() {
+    ['d', 'm'].forEach(dev => {
+      const set = (k, v) => preview.style.setProperty(`--${dev}-${k}`, v);
+      let tallest = 0;
+      Object.keys(ROLES[dev]).forEach(role => {
+        const v = textValues(dev, role), t = text[dev][role];
+        const rem = isCustom(dev, role) ? v.size / REM : styleRem(dev, t.style);
+        const px = fluid(dev, rem);
+        set(role, `${v.weight} ${px.toFixed(3)}px/${LINE_HEIGHT} '${v.en}', '${v.ko}', sans-serif`);
+        set(role + '-ls', v.ls / 100 + 'em');
+        if (role === (dev === 'd' ? 'nav' : 'button')) tallest = px * LINE_HEIGHT;
+      });
+      const l = layout[dev], logo = mid(dev, l.logo), pad = mid(dev, l.head);
+      set('logo', logo + 'px');
+      if ('gap' in l) set('gap', mid(dev, l.gap) + 'px');
+      const icon = 'icon' in l ? mid(dev, l.icon) : 'iconGap' in l ? tallest / LINE_HEIGHT * ICON_EM : 0;
+      if (icon) { set('icon', icon + 'px'); set('iconGap', mid(dev, l.iconGap) + 'px'); }
+      // the bar hugs its content: the taller of the logo and the menu text (with its 8px padding) or icons, plus the padding
+      const content = Math.max(uploaded.dark || uploaded.white ? logo : 0, icon ? icon + ICON_PAD[dev] * 2 : tallest + 16);
+      set('pad', pad + 'px');
+      set('head', content + pad * 2 + 'px');
+      if (dev === 'm') set('head-open', content + Math.max(0, pad - 4) * 2 + 'px');   // the opened bar has 4px less padding in the design
+    });
+    preview.querySelectorAll('.s2-drop').forEach(joinDrop);
+  }
+  applySize();
   renderVariant();
 
   /* ── zoom ── */
@@ -885,38 +1550,74 @@
   /* ── 실제 화면 ── */
   const real = document.getElementById('real');
   // Each device shows the main page with a live header: transparent over the (dark) hero at the
-  // very top, solid once scrolled, and openable (desktop: Shop, mobile: Menu / Close).
-  const act = (html, label, name) => html.replace(new RegExp(`(class="[^"]*")>${label}<`), `$1 data-act="${name}">${label}<`);
+  // very top, solid once scrolled, and openable (desktop: Shop, by hover or kept open with a click, and Search, mobile: Menu / Close and the search field).
+  const act = (html, label, name) => html.replace(new RegExp(`(class="[^"]*")>(<span class="tx"[^>]*>)${label}<`), `$1 data-act="${name}">$2${label}<`);   // on the box around the words
   // 메인: the header overlaps the (dark) first section. 상품 목록: it doesn't, so the header is always solid.
   const PAGES = {
     main: { label: '메인', icon: 'icon-home.svg', overlap: true, desktop: ['page-main-desktop.png', -63], mobile: ['page-main-mobile.png', -114] },
     list: { label: '상품 목록', icon: 'icon-product.svg', overlap: false, desktop: ['page-list-desktop.png', 0], mobile: ['page-list-mobile.png', 0] },
   };
   let page = 'main';
+  const HEAD_IN_IMAGE = { desktop: 63, mobile: 60 };   // header space drawn into the 상품 목록 page images; the page moves with 헤더 높이
   const liveDevices = [];
   real.querySelectorAll('.device').forEach(el => {
     const kind = el.dataset.device, head = el.querySelector('.live-head');
-    const st = { scrolled: false, open: false };
+    const st = { scrolled: false, open: false, sub: false, search: false };
     const render = () => {
-      const top = PAGES[page].overlap && !st.scrolled && !st.open ? { cls: 'overlap on-dark', logo: 'overlapDark' } : {};
-      if (kind === 'desktop') {
-        head.innerHTML = st.open
-          ? act(desktopHeader({ cls: 'is-open', current: 'Shop', below: desktopExpanded() }), 'Shop', 'toggle')
-          : act(desktopHeader(top), 'Shop', 'toggle');
+      const top = canOverlap() && PAGES[page].overlap && !st.scrolled && !st.open ? { cls: 'overlap on-dark', logo: 'overlapDark' } : {};
+      if (is2C()) {
+        const open = !st.open ? '' : st.search ? 'search' : kind === 'mobile' && st.sub ? 'sub' : 'menu';
+        head.innerHTML = kind === 'desktop' ? s2Desktop(hasSub || open === 'search' ? open : '') : s2Mobile(open);
+        watchDrops(head);
+        el.style.overflowY = kind === 'mobile' && open ? 'hidden' : '';
+      } else if (is11I()) {
+        const under = PAGES[page].overlap && !st.scrolled ? OVER_DARK : {};
+        head.innerHTML = !st.open ? iHeader(kind, under) : st.search ? iSearch(kind, under) : iMenu(kind, st.sub, under);
+        el.style.overflowY = st.open ? 'hidden' : '';
+      } else if (kind === 'desktop') {
+        el.style.overflowY = '';
+        const bar = act(!st.open ? desktopHeader(top) : desktopOpen(st.search ? { cls: is8L() ? 'is-open' : '', below: desktopSearch() }
+          : { cls: 'is-open', current: 'Shop', below: desktopExpanded() }), 'Search', 'search');
+        head.innerHTML = hasSub ? act(bar, 'Shop', 'toggle') : bar;
       } else {
-        head.innerHTML = st.open ? act(mobileDepth1(false), 'Close', 'toggle') : act(mobileHeader(top), 'Menu', 'toggle');
+        head.innerHTML = st.open ? act(st.sub ? mobileDepth2() : mobileDepth1(false, st.search ? SEARCH.query : ''), 'Close', 'toggle').replace('class="sfm-field"', '$& data-act="search"') : act(mobileHeader(top), 'Menu', 'toggle');
         el.style.overflowY = st.open ? 'hidden' : '';
       }
       el.dataset.headerState = st.open ? 'open' : st.scrolled ? 'scrolled' : 'top';
     };
     el.addEventListener('scroll', () => { const v = el.scrollTop > 0; if (v !== st.scrolled) { st.scrolled = v; render(); } });
-    head.addEventListener('click', e => { if (e.target.closest('[data-act]')) { st.open = !st.open; render(); } });
+    head.addEventListener('click', e => { const hit = e.target.closest('[data-act]'); if (!hit) return;
+      const text = !is11I(), bar = text && kind === 'desktop';   // the text header's bar stays in reach while its menu or search is open
+      if (bar && hit.dataset.act === 'toggle' && st.open && !st.search) return;   // already open by hovering: a click changes nothing
+      if (hit.dataset.act === 'close') { st.open = false; st.sub = false; st.search = false; }
+      else if (hit.dataset.act === 'toggle') { st.open = !st.open || (bar && st.search); st.sub = false; st.search = false; }
+      else if (hit.dataset.act === 'search') {   // pressed again it closes; on mobile the field is part of the menu, which stays
+        st.search = !(text && st.search); st.open = st.search || !bar; st.sub = false;
+      } else { st.sub = hit.dataset.act === 'sub'; st.search = false; }
+      render();
+    });
+    // the text header on desktop: Shop opens its menu on hover, as on the storefront; it closes on another item or outside the header
+    let wait = 0;   // opens after a moment: opening redraws the bar, which would swallow a click made right on arrival
+    const hoverMenu = (open) => { if (st.open === open || st.search) return; st.open = open; render(); };
+    head.addEventListener('mouseover', e => {
+      if (is11I() || kind !== 'desktop') return;
+      clearTimeout(wait);
+      if (e.target.closest('[data-act="toggle"]')) {
+        if (!st.open) wait = setTimeout(() => { if (!is11I()) hoverMenu(true); }, 80);
+        return;
+      }
+      if (is2C() || e.target.closest('.sf-dim, .sf-item')) hoverMenu(false);
+    });
+    head.addEventListener('mousedown', () => clearTimeout(wait));
+    head.addEventListener('mouseleave', () => { clearTimeout(wait); if (!is11I() && kind === 'desktop') hoverMenu(false); });
     liveDevices.push(() => {
       const [src, offset] = PAGES[page][kind], img = el.querySelector('.live-page img');
       // Set 8 + L: the floating card with its margin is taller than the header space drawn into the non-overlap page image
       const extra = is8L() && !PAGES[page].overlap ? (kind === 'desktop' ? 39 : 8) : 0;
       img.src = 'assets/' + src; img.style.marginTop = (offset + extra) + 'px';
-      st.open = false; st.scrolled = false; el.scrollTop = 0;
+      if (!PAGES[page].overlap && !is8L()) img.style.marginTop = `calc(${offset}px + var(--${kind[0]}-head) - ${HEAD_IN_IMAGE[kind]}px)`;
+      if (!canOverlap() && PAGES[page].overlap) img.style.marginTop = `calc(${offset}px + var(--${kind[0]}-head))`;   // the first section starts under the header
+      st.open = false; st.sub = false; st.search = false; st.scrolled = false; el.scrollTop = 0;
       render();
     });
   });
@@ -945,22 +1646,740 @@
   tabs.forEach(tab => tab.addEventListener('click', () => {
     tabs.forEach(t => t.setAttribute('aria-selected', String(t === tab)));
     document.querySelectorAll('.panel-body').forEach(b => { b.hidden = b.dataset.panel !== tab.dataset.tab; });
-    if (tab.dataset.tab === 'logo') document.querySelector('.preview-title [data-view="real"]').click();
+    closeColor(); preview.classList.remove('color-editing');
   }));
 
   /* ── 디자인 tab: list ↔ sub-page ── */
-  const showDesignPage = (name) => document.querySelectorAll('.design-page').forEach(pg => { pg.hidden = pg.dataset.page !== name; });
+  const showDesignPage = (name) => {
+    closeColor();
+    preview.classList.toggle('color-editing', name === 'color');
+    document.querySelectorAll('.design-page').forEach(pg => { pg.hidden = pg.dataset.page !== name; });
+    syncColorUse(); syncTextUse();
+  };
   document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => showDesignPage(b.dataset.open)));
-  document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => showDesignPage('list')));
+  document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { if (b.dataset.back === 'size') renderSize(); showDesignPage(b.dataset.back || 'list'); }));
+  document.getElementById('go-logo-size').addEventListener('click', () => {
+    document.querySelector('.tab[data-tab="design"]').click();
+    showDesignPage('size');   // the 데스크탑 / 모바일 choice stays as it was
+    document.querySelector('[data-page="size"] [data-back]').focus({ preventScroll: true });   // the button pressed is hidden now
+  });
   // entering the 디자인 tab always starts from its list, not the sub-page left open last time
-  document.querySelector('.tab[data-tab="design"]').addEventListener('click', () => showDesignPage('list'));
+  document.querySelector('.tab[data-tab="design"]').addEventListener('click', () => { showDesignPage('list'); });
+
+  /* ── 크기 및 폰트: panel ── */
+  // 시안. a: the text items fold open in the list, in one box that shows each one's style and weight while folded. An item is
+  // connected to a global text style until the user picks 커스텀, which opens the font, size, weight and letter-spacing.
+  // b: a text item opens its own page.
+  // Both edit the same values, so a setting made in one is still there in the other
+  const PLANS = ['a', 'b'];   // shown as A안 · B안
+  let plan = PLANS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'a';
+  const inline = () => plan === 'a';
+  let sizeDev = 'd', textRole = 'nav';
+  const slideGroup = document.getElementById('slide-group'), textRows = document.getElementById('text-rows'), textForm = document.getElementById('text-form');
+  const changed = () => { applySize(); syncRowHeights(); };
+  const styleName = (dev, role) => isCustom(dev, role) ? '커스텀' : TEXT_STYLES[text[dev][role].style][0];
+  // a style has no weight of its own, so the weight is shown next to it; in 커스텀 it is one of the custom values, so it isn't singled out
+  const styleSummary = role => styleName(sizeDev, role) + (isCustom(sizeDev, role) ? '' : ` · ${WEIGHTS[textValues(sizeDev, role).weight]}`);
+  function hideTip() { document.getElementById('off-tip').hidden = true; }
+  const isOff = role => role === 'sub' && !hasSub;
+  // 실제 화면: only the text it shows right now, on the device being edited, can be edited; 상태별 보기 has every state, so all of it can
+  const textPageOpen = () => ['size', 'text'].some(n => !document.querySelector(`[data-page="${n}"]`).hidden);
+  const notShown = role => textPageOpen() && currentView === 'real'
+    && ![...real.querySelectorAll(`.device[data-device="${sizeDev === 'd' ? 'desktop' : 'mobile'}"] [data-tx="${role}"]`)].some(n => seenBox(n, 'text', true));
+  // the values stay as they were set and come back once the text is there again
+  function syncTextUse() {
+    const items = [...textRows.querySelectorAll('[data-role]')].map(el => [el, el.dataset.role]);
+    if (!inline()) items.push([textForm, textRole]);   // B안: the page of the item, which stays open
+    items.forEach(([el, role]) => {
+      const off = isOff(role) || notShown(role);
+      if (off !== el.classList.contains('is-off')) { el.classList.toggle('is-off', off); hideTip(); if (off) closeMenus(); }
+      (el.matches('button') ? [el] : el.querySelectorAll('button')).forEach(b => ['aria-disabled', 'aria-describedby'].forEach((a, i) => off ? b.setAttribute(a, ['true', 'off-tip'][i]) : b.removeAttribute(a)));
+      el.querySelectorAll('input').forEach(i => { i.readOnly = off; });
+      const fold = off && el.querySelector('[data-fold][aria-expanded="true"]');
+      if (fold) keepPlace(() => { unfolded.delete(`${sizeDev}-${role}`); fold.setAttribute('aria-expanded', 'false'); el.querySelector('.row-body').hidden = true; });
+    });
+  }
+  function renderSize() {
+    hideTip();
+    textRows.classList.toggle('boxed', inline());
+    document.querySelector('.size-body').style.paddingBottom = '';
+    document.querySelectorAll('[data-size-dev]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sizeDev === sizeDev)));
+    slideGroup.innerHTML = Object.entries(LAYOUT[sizeDev]).map(([k, o]) => `
+      <div class="slide-item" data-key="${k}"><label for="size-${k}">${o.label}</label>
+        <div class="slider">
+          <button type="button" data-step="-1" aria-label="${o.label} 줄이기"><img src="assets/icon-minus-small.svg" alt=""></button>
+          <div class="range"><input type="range" id="size-${k}" min="${o.min}" max="${o.max}" step="1" value="${layout[sizeDev][k]}"><output for="size-${k}"></output></div>
+          <button type="button" data-step="1" aria-label="${o.label} 늘리기"><img src="assets/icon-plus-small.svg" alt=""></button>
+        </div>
+      </div>`).join('');
+    slideGroup.querySelectorAll('.slide-item').forEach(syncSlide);
+    textRows.innerHTML = Object.entries(ROLES[sizeDev]).map(([k, name]) => inline() ? `<div class="text-row" data-role="${k}">${textRow(k)}</div>` :
+      `<button type="button" data-role="${k}"><span class="name">${name}${ROLE_NOTE[k] ? `<small>${ROLE_NOTE[k]}</small>` : ''}</span><span>${styleSummary(k)}</span><img src="assets/icon-chevron-right-edge.svg" alt=""></button>`).join('');
+    syncTextUse();
+  }
+  function syncSlide(item) {
+    const k = item.dataset.key, o = LAYOUT[sizeDev][k], v = layout[sizeDev][k], input = item.querySelector('input');
+    input.value = v;
+    item.querySelector('output').textContent = v;
+    item.querySelector('.range').style.setProperty('--p', (v - o.min) / (o.max - o.min));
+    item.querySelector('[data-step="-1"]').disabled = v <= o.min;
+    item.querySelector('[data-step="1"]').disabled = v >= o.max;
+  }
+  // marks what the slider changes in the preview: stays while the knob is held, then goes shortly (HL_HOLD) after the last change
+  const HL_HOLD = 500, HL_HOLD_TEXT = 800;   // ms. Text stays longer: the eye has to come over from the menu that just closed
+  let hlHeld = false, hlTimer = 0, hlHover = false;   // hlHover: the mark is there for a hovered text item, not for a change
+  // 텍스트 스타일: the item the mouse is on, or the one focused by keyboard. An open one counts by its name only, not by its controls
+  const TEXT_ITEM = ':is(.fold-btn, button[data-role])';
+  const hoveredText = () => [':hover', ':focus-visible'].map(on => textRows.querySelector(TEXT_ITEM + on)).find(b => b && b.checkVisibility() && !b.closest('.is-off'));
+  // back to nothing, or to the hovered text item
+  const hideHighlight = () => {
+    const b = hoveredText(); hlHover = !!b;
+    if (b) preview.dataset.hl = `${sizeDev}-tx-${b.closest('[data-role]').dataset.role}`; else delete preview.dataset.hl;
+  };
+  function highlightSize(key, hold = hlHeld) {
+    clearTimeout(hlTimer); hlHover = false;
+    preview.dataset.hl = `${sizeDev}-${key}`;
+    if (!hold) hlTimer = setTimeout(hideHighlight, key.startsWith('tx-') ? HL_HOLD_TEXT : HL_HOLD);
+  }
+  // 텍스트 스타일: marked while a dropdown is open, then goes shortly (HL_HOLD_TEXT) after it closes or after the last change
+  const highlightText = (hold = false) => highlightSize('tx-' + textRole, hold);
+  const releaseText = () => { if (preview.dataset.hl?.includes('-tx-')) { clearTimeout(hlTimer); hlTimer = setTimeout(hideHighlight, HL_HOLD_TEXT); } };
+  // hovering a text item marks its words, only where they show right now: the preview itself never moves. Not while a dropdown is
+  // open or a slider is held, which mark what they change
+  ['mouseover', 'mouseleave', 'focusin', 'focusout'].forEach(t => textRows.addEventListener(t, () => {
+    if (hlHeld || textRows.querySelector('.dd-menu:not([hidden])')) return;
+    if (!hoveredText() && !hlHover) return;   // a mark left by a change goes by its own timer
+    clearTimeout(hlTimer); hideHighlight();
+  }));
+  slideGroup.addEventListener('pointerdown', e => {
+    if (e.target.type !== 'range') return;
+    hlHeld = true; highlightSize(e.target.closest('.slide-item').dataset.key);
+  });
+  ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => {
+    if (!hlHeld) return;
+    hlHeld = false; clearTimeout(hlTimer); hlTimer = setTimeout(hideHighlight, HL_HOLD);
+  }));
+  const setLayout = (item, v) => {
+    const k = item.dataset.key, o = LAYOUT[sizeDev][k];
+    layout[sizeDev][k] = Math.min(o.max, Math.max(o.min, v));
+    syncSlide(item); changed(); highlightSize(k);
+  };
+  slideGroup.addEventListener('input', e => setLayout(e.target.closest('.slide-item'), +e.target.value));
+  slideGroup.addEventListener('click', e => {
+    const b = e.target.closest('[data-step]'); if (!b) return;
+    const item = b.closest('.slide-item'); setLayout(item, layout[sizeDev][item.dataset.key] + +b.dataset.step);
+  });
+  document.querySelectorAll('[data-size-dev]').forEach(b => b.addEventListener('click', () => { sizeDev = b.dataset.sizeDev; renderSize(); }));
+  // asks before a reset; 취소 and Esc leave everything as it is
+  function confirmReset(id, reset) {
+    const dialog = document.getElementById(id);
+    dialog.addEventListener('click', e => {
+      if (e.target.closest('[data-ok]')) reset(); else if (!e.target.closest('[data-cancel]')) return;
+      dialog.close();
+    });
+    return () => dialog.showModal();
+  }
+  // 설정 초기화: desktop and mobile together, in the current header type
+  const askSizeReset = confirmReset('size-confirm', () => {
+    ['d', 'm'].forEach(dev => {
+      layout[dev] = structuredClone(SIZE_DEFAULTS.layouts[headerSet][dev]);
+      text[dev] = structuredClone(SIZE_DEFAULTS.texts[headerSet][dev]);
+    });
+    clearTimeout(hlTimer); hideHighlight();
+    renderSize(); changed();
+  });
+  document.getElementById('size-reset').addEventListener('click', askSizeReset);
+  textRows.addEventListener('click', e => {
+    const b = e.target.closest('button[data-role]'); if (!b || b.matches('.is-off')) return;
+    textRole = b.dataset.role;
+    renderText(); showDesignPage('text'); showPreviewFor(sizeDev, textRole);
+  });
+
+  // 상태별 보기: brings the row with the menu a text role lives in into view. 실제 화면 stays as the user left it
+  function showPreviewFor(dev, role) {
+    if (role === 'button' || (dev === 'd' && role === 'nav' && !is11I())) return;   // Set 11 has its menu in the drawer
+    if (currentView === 'states') revealState('menu-open');
+  }
+  function revealState(name) {
+    const r = canvas.querySelector(`[data-state="${name}"]`).getBoundingClientRect(), c = canvas.getBoundingClientRect();
+    if (r.top < c.top || r.bottom > c.bottom) canvas.scrollBy({ top: r.top - c.top - 24, behavior: 'smooth' });
+  }
+
+  const FONTS = { en: ['Work Sans', 'DM Sans', 'Inter', 'Playfair Display'], ko: ['Pretendard', 'Noto Sans KR', 'Noto Serif KR'] };
+  const WEIGHTS = { 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold' };
+  // in-page dropdown (see .proto-state: the native <select> popup keeps closing in the app's browser pane)
+  const dropdown = (key, label, value, options, icon = '') => {
+    const cur = options.find(o => o && String(o[0]) === String(value));
+    return `<div class="dd" data-dd="${key}">
+      <button type="button" class="dd-btn${icon ? ' has-icon' : ''}" aria-label="${label}: ${cur[1]}" aria-haspopup="menu" aria-expanded="false">${icon ? `<i class="ic"><img src="assets/${icon}" alt=""></i>` : ''}<span>${cur[1]}</span><img src="assets/icon-chevron-down-dark.svg" alt=""></button>
+      <div class="dd-menu" role="menu" hidden>${options.map(o => o ? `<button type="button" role="menuitemradio" aria-checked="${o === cur}" data-value="${o[0]}">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ''}</button>` : '<hr>').join('')}</div></div>`;
+  };
+  // preview sizes in the style menu, from the design: they show the order of the styles, not the size applied to the header
+  const STYLE_PREVIEW = { h1: 24, h2: 21.6, h3: 19.5, h4: 17.6, h5: 16.2, p1: 16.2, p2: 15.1, p3: 14.4, p4: 13.7, c1: 12.9, c2: 12 };
+  const LINK_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.7 9.3a2.7 2.7 0 0 0 3.8 0l2-2a2.7 2.7 0 0 0-3.8-3.8l-.8.8"/><path d="M9.3 6.7a2.7 2.7 0 0 0-3.8 0l-2 2a2.7 2.7 0 0 0 3.8 3.8l.8-.8"/></svg>';
+  function styleDropdown(label, value) {
+    const name = value === 'custom' ? '커스텀' : TEXT_STYLES[value][0];
+    const item = (k, body) => `<button type="button" role="menuitemradio" aria-checked="${k === value}" data-value="${k}">${body}</button>`;
+    return `<div class="dd" data-dd="style">
+      <button type="button" class="dd-btn" aria-label="${label}: ${name}" aria-haspopup="menu" aria-expanded="false"><span>${name}</span><img src="assets/icon-chevron-down-dark.svg" alt=""></button>
+      <div class="dd-menu style-menu" role="menu" hidden><div class="list">${Object.entries(TEXT_STYLES).map(([k, s]) => {
+        const cls = `sample${k[0] === 'h' ? ' heading' : ''}`, st = `style="--fs:${STYLE_PREVIEW[k]}px;--fw:${s[3]}"`;
+        return item(k, `<span class="${cls} ag" ${st} aria-hidden="true">Ag</span><span class="${cls}" ${st}>${s[0]}</span>`);
+      }).join('')}${item('custom', '커스텀')}</div></div></div>`;
+  }
+  // only the edited device's size; the other device has its own page
+  const sizeField = size => `<div class="tf" data-kind="size"><img src="assets/icon-${sizeDev === 'd' ? 'desktop' : 'mobile'}.svg" alt=""><input type="text" inputmode="decimal" aria-label="${DEV[sizeDev].label} 크기" value="${size}"></div>`;
+  // label: in the list several items show the same controls, so each is named after its item
+  function customBox(v, label, weight) {
+    return `<div class="custom-box">
+        <div><span class="f-label">글꼴</span><div class="pair">${dropdown('en', `${label}영문 글꼴`, v.en, FONTS.en.map(f => [f, f]), 'icon-font-latin.svg')}${dropdown('ko', `${label}한글 글꼴`, v.ko, FONTS.ko.map(f => [f, f]), 'icon-font-korean.svg')}</div></div>
+        <div><span class="f-label">크기</span>${sizeField(v.size)}</div>
+        ${weight ? `<div><span class="f-label">굵기</span>${weight}</div>` : ''}
+        <div><span class="f-label">자간</span><div class="tf plain" data-kind="ls"><input type="text" aria-label="${label}자간" value="${v.ls}%"></div></div>
+      </div>`;
+  }
+  const unfolded = new Set();   // A안: the items open now, as '<device>-<role>'. They start folded
+  // A안: one text item in the list
+  function textRow(role) {
+    const custom = isCustom(sizeDev, role) && !isOff(role), v = textValues(sizeDev, role), name = ROLES[sizeDev][role];
+    const weight = dropdown('weight', `${name} 굵기`, v.weight, Object.entries(WEIGHTS));
+    const open = unfolded.has(`${sizeDev}-${role}`);
+    const body = custom
+      ? customBox(v, name + ' ', weight) + `<button type="button" class="link-btn" data-link aria-label="${name} 사이트 스타일 연결">${LINK_ICON}사이트 스타일 연결</button>`
+      : styleDropdown(`${name} 스타일`, text[sizeDev][role].style) + weight;
+    return `<button type="button" class="fold-btn" data-fold aria-expanded="${open}"><span class="name">${name}${ROLE_NOTE[role] ? `<small>${ROLE_NOTE[role]}</small>` : ''}</span><span class="value">${styleSummary(role)}</span><img src="assets/icon-chevron-down-dark.svg" alt=""></button><div class="row-body"${open ? '' : ' hidden'}>${body}</div>`;
+  }
+  // where the edited item's controls are: its row in the list in A안, its own page in B안
+  const formEl = () => inline() ? textRows.querySelector(`[data-role="${textRole}"]`) : textForm;
+  function renderText() {
+    if (inline()) { formEl().innerHTML = textRow(textRole); syncTextUse(); return; }   // only the edited item, so the others keep their place
+    const custom = isCustom(sizeDev, textRole), v = textValues(sizeDev, textRole);
+    document.getElementById('text-title').textContent = `${DEV[sizeDev].label} - ${ROLES[sizeDev][textRole]}`;
+    const weight = dropdown('weight', '굵기', v.weight, Object.entries(WEIGHTS));
+    textForm.innerHTML = styleDropdown('스타일', text[sizeDev][textRole].style) + (custom ? customBox(v, '', weight) : weight);
+    syncTextUse();
+  }
+  // in the list, the item an event belongs to becomes the one being edited
+  function editRole(e) { const row = e.target.closest('.text-row'); if (row) textRole = row.dataset.role; }
+  // the edited device's role as a custom style of its own, starting from what it shows now
+  function ownCustom() {
+    const t = text[sizeDev][textRole];
+    if (t.style !== 'custom') { t.custom = textValues(sizeDev, textRole); t.from = t.style; t.style = 'custom'; }
+    return t.custom;
+  }
+  // A안. Connecting again goes back to the style it was cut from; the weight is a setting of its own and stays as it is.
+  // The font, size and letter-spacing set in between are kept, so cutting it again right away brings them back; picking
+  // another style first starts over from that one
+  function toggleLink() {
+    const t = text[sizeDev][textRole];
+    if (t.style === 'custom') Object.assign(t, { kept: { style: t.from, custom: t.custom }, style: t.from, weight: t.custom.weight, custom: null });
+    else {
+      const k = t.kept, back = k && k.style === t.style;
+      ownCustom();
+      if (back) t.custom = { ...k.custom, weight: t.custom.weight };
+    }
+    keepPlace(renderText); changed(); showPreviewFor(sizeDev, textRole); highlightText();
+    if (t.style === 'custom') {
+      formEl().querySelector('.custom-box .dd-btn').focus({ preventScroll: true });
+      formEl().scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } else {   // the box is gone: the item stays where it was, with the focus on its style
+      const b = formEl().querySelector('[data-dd="style"] .dd-btn');
+      b.dataset.returned = ''; b.focus({ preventScroll: true });
+      formEl().scrollIntoView({ block: 'nearest' });   // pressed at the end of a long item, whose start may be out of view
+    }
+  }
+  // A안. When an item gets shorter the panel can't scroll as far, which would pull everything down. The missing length is
+  // added under the list instead, and goes away as the user scrolls up
+  const sizeBox = document.querySelector('.size-settings'), sizeBody = document.querySelector('.size-body');
+  function padForScroll(top) {
+    const pad = parseFloat(sizeBody.style.paddingBottom) || 0;
+    const natural = sizeBody.getBoundingClientRect().bottom - sizeBox.getBoundingClientRect().top + sizeBox.scrollTop - pad + parseFloat(getComputedStyle(sizeBox).paddingBottom);
+    const need = top + sizeBox.clientHeight - natural;
+    sizeBody.style.paddingBottom = need > 0 ? need + 'px' : '';
+  }
+  function keepPlace(change) {
+    const top = sizeBox.scrollTop;
+    change(); padForScroll(top); sizeBox.scrollTop = top;
+  }
+  sizeBox.addEventListener('scroll', () => { if (sizeBody.style.paddingBottom) padForScroll(sizeBox.scrollTop); });
+  function toggleFold(btn) {
+    const key = `${sizeDev}-${textRole}`, open = !unfolded.has(key);
+    open ? unfolded.add(key) : unfolded.delete(key);
+    keepPlace(() => { btn.setAttribute('aria-expanded', String(open)); formEl().querySelector('.row-body').hidden = !open; });
+    if (open) formEl().scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  const LIMIT = { size: [8, 120], ls: [-20, 50] };
+  function setField(kind, value) {
+    ownCustom()[kind] = value;
+    renderText(); changed(); highlightText();
+  }
+  // A안: keeps an open menu inside the scrolling settings: below its button, or above it when there is more room there
+  function placeMenu(menu) {
+    const box = menu.closest('.size-settings').getBoundingClientRect(), btn = menu.parentElement.getBoundingClientRect();
+    menu.style.cssText = '';
+    const below = box.bottom - btn.bottom - 8, above = btn.top - box.top - 8, h = menu.offsetHeight;
+    const up = h > below && above > below, room = Math.floor(up ? above : below);
+    if (up) menu.style.cssText = 'top: auto; bottom: calc(100% + 4px);';
+    if (h > room) menu.style[menu.classList.contains('style-menu') ? 'height' : 'maxHeight'] = room + 'px';
+  }
+  const closeMenus = (except) => document.querySelectorAll('#text-form .dd, #text-rows .dd').forEach(d => { if (d !== except) { d.querySelector('.dd-menu').hidden = true; d.querySelector('.dd-btn').setAttribute('aria-expanded', 'false'); } });
+  const onText = (type, fn) => [textForm, textRows].forEach(el => el.addEventListener(type, fn));
+  onText('click', e => {
+    if (e.target.closest('.is-off')) { closeMenus(); releaseText(); return; }
+    editRole(e);
+    const fold = e.target.closest('[data-fold]');
+    if (fold) { closeMenus(); toggleFold(fold); return; }
+    if (e.target.closest('[data-link]')) { closeMenus(); toggleLink(); return; }
+    const dd = e.target.closest('.dd'), option = e.target.closest('[data-value]');
+    if (option) {
+      const key = dd.dataset.dd, value = option.dataset.value, t = text[sizeDev][textRole];
+      if (inline() && value === 'custom') { toggleLink(); return; }   // A안: 커스텀 cuts the item from its style
+      if (key === 'style') {
+        if (value === 'custom') ownCustom();   // starts from the style it had
+        else { t.weight = textValues(sizeDev, textRole).weight; t.style = value; t.custom = null; }   // the weight is a setting of its own: a new style never changes it
+      } else if (key === 'weight' && t.style !== 'custom') t.weight = +value;
+      else ownCustom()[key] = key === 'weight' ? +value : value;
+      renderText(); changed(); highlightText();
+      formEl().querySelector(`[data-dd="${key}"] .dd-btn`).focus();
+    } else if (e.target.closest('.dd-btn')) {
+      const menu = dd.querySelector('.dd-menu'), open = menu.hidden;
+      closeMenus(dd); menu.hidden = !open; dd.querySelector('.dd-btn').setAttribute('aria-expanded', String(open));
+      if (open && inline()) { showPreviewFor(sizeDev, textRole); placeMenu(menu); }
+      if (open) highlightText(true); else releaseText();
+      if (open) menu.querySelector('[aria-checked="true"]').focus({ preventScroll: dd.dataset.dd === 'style' });   // the style menu opens from 제목 1
+    }
+  });
+  // typed values apply on Enter or when leaving the field; anything that isn't a number goes back to the last value
+  onText('change', e => {
+    editRole(e);
+    const f = e.target.closest('.tf'); if (!f) return;
+    const { kind } = f.dataset, n = parseFloat(e.target.value);
+    if (!Number.isFinite(n)) return renderText();
+    const [min, max] = LIMIT[kind];
+    setField(kind, Math.min(max, Math.max(min, Math.round(n * 100) / 100)));
+  });
+  onText('keydown', e => {
+    if (e.target.closest('.is-off')) return;
+    editRole(e);
+    const input = e.target.closest('.tf input'), menu = e.target.closest('.dd-menu');
+    if (input && e.key === 'Enter') input.blur();
+    else if (input && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      const { kind } = input.closest('.tf').dataset, by = (e.key === 'ArrowUp' ? 1 : -1);
+      const n = parseFloat(input.value); if (!Number.isFinite(n)) return;
+      e.preventDefault();
+      const [min, max] = LIMIT[kind];
+      setField(kind, Math.min(max, Math.max(min, Math.round((n + by) * 100) / 100)));
+      formEl().querySelector(`.tf[data-kind="${kind}"] input`).focus();
+    } else if (menu && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      const all = [...menu.querySelectorAll('button')], i = all.indexOf(document.activeElement);
+      all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus();
+    } else if (e.key === 'Escape' && menu) { const b = menu.closest('.dd').querySelector('.dd-btn'); closeMenus(); releaseText(); b.focus(); }
+  });
+  onText('focusin', e => {
+    if (!e.target.closest('.tf') || e.target.closest('.is-off')) return;
+    editRole(e);
+    if (inline()) showPreviewFor(sizeDev, textRole);
+    highlightText();
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.dd')) { closeMenus(); releaseText(); } });
+  renderSize();
+
+  /* ── 색상 ── */
+  // Every colour follows the site's style until it is disconnected; its own value is then kept, so disconnecting it again
+  // after a reconnect brings it back
+  // which header type has which colour, and on which screens: COLOR_GROUPS. As in Header Editor D (noah-815/tesso-header-editor-d)
+  const COLOR_ITEMS = {
+    bg:       { name: '배경', css: '--header-bg', site: { hex: 'FFFFFF', a: 100, blur: 0 } },
+    fg:       { name: '텍스트·아이콘', css: '--header-fg', site: { hex: '111111', a: 100 } },
+    badge:    { name: '장바구니 뱃지 배경', css: '--header-badge', site: { hex: '111111', a: 100 } },
+    badgeNum: { name: '장바구니 뱃지 숫자', css: '--header-badge-num', site: { hex: 'FFFFFF', a: 100 } },
+    second:   { name: '보조 텍스트', css: '--header-secondary', site: { hex: '6B6B6B', a: 100 } },
+    search:   { name: '검색창 아이콘', css: '--header-search', site: { hex: '111111', a: 100 } },
+    input:    { name: '검색창 텍스트', css: '--header-input', site: { hex: '111111', a: 100 } },
+    field:    { name: '검색창 배경', css: '--header-field', site: { hex: 'F5F5F5', a: 100 } },
+    line:     { name: '검색창 구분선', css: '--header-border', site: { hex: '111111', a: 10 } },
+    overlay:  { name: '오버레이', css: '--header-overlay', site: { hex: '0F0E0D', a: 35, blur: 0 } },
+    darkBg:   { name: '배경', css: '--dark-bg', site: { hex: '000000', a: 0, blur: 0 } },
+    darkFg:   { name: '텍스트·아이콘', css: '--dark-fg', site: { hex: 'FFFFFF', a: 100 } },
+    darkBadge:     { name: '장바구니 뱃지 배경', css: '--dark-badge', site: { hex: 'FFFFFF', a: 100 } },
+    darkBadgeNum:  { name: '장바구니 뱃지 숫자', css: '--dark-badge-num', site: { hex: '111111', a: 100 } },
+    lightBg:  { name: '배경', css: '--light-bg', site: { hex: 'FFFFFF', a: 0, blur: 0 } },
+    lightFg:  { name: '텍스트·아이콘', css: '--light-fg', site: { hex: '111111', a: 100 } },
+    lightBadge:    { name: '장바구니 뱃지 배경', css: '--light-badge', site: { hex: '111111', a: 100 } },
+    lightBadgeNum: { name: '장바구니 뱃지 숫자', css: '--light-badge-num', site: { hex: 'FFFFFF', a: 100 } },
+  };
+  const OVER = { dark: '어두운 배경 위', light: '밝은 배경 위' };
+  const COLOR_GROUPS = {
+    // no overlay (its menu and search leave the page as it is) and nothing for over the first section
+    '2C': [
+      ['PC·모바일 공통', { '': ['bg', 'fg', 'badge', 'badgeNum', 'field', 'search', 'input'] }],
+      ['모바일 전용', { '': ['second'] }],
+    ],
+    // text header: no badge on its bag. The overlay is listed as shared, though its mobile menu fills the screen and leaves no page to cover
+    '5A': [
+      ['PC·모바일 공통', { '': ['bg', 'fg', 'search', 'line', 'overlay'], dark: ['darkBg', 'darkFg'], light: ['lightBg', 'lightFg'] }],
+      ['모바일 전용', { '': ['second'] }],
+    ],
+    '11I': [
+      ['PC·모바일 공통', { '': ['bg', 'fg', 'badge', 'badgeNum', 'second', 'search', 'line', 'overlay'],
+        dark: ['darkBg', 'darkFg', 'darkBadge', 'darkBadgeNum'], light: ['lightBg', 'lightFg', 'lightBadge', 'lightBadgeNum'] }],
+    ],
+  };
+  const colorGroups = () => COLOR_GROUPS[headerSet] || COLOR_GROUPS['5A'];
+  // the preset colours that go with the site's colour theme (Figma Builder 4335:18364)
+  const PALETTE = ['FFFFFF', 'FAF8F3', 'F4F0E8', 'E8E2D7', 'D9D2C5', 'B3A795', '8A7B6A', '5F5345', '3B342C', '1C1A17', '111111', '000000'];
+  const BLUR_MAX = 100, BLUR_START = 8;   // 0 is off; switching it on starts at 8, or at the value it had
+  const lastBlur = {};
+  const colors = Object.fromEntries(Object.keys(COLOR_ITEMS).map(k => [k, { linked: true, own: null }]));
+  const colorsAtOpen = structuredClone(colors);   // what 설정 초기화 goes back to
+  const colorOf = (k) => colors[k].linked ? COLOR_ITEMS[k].site : colors[k].own;
+  const cssColor = ({ hex, a }) => `rgb(${[0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)).join(' ')} / ${a}%)`;
+  const colorFull = (k) => { const at = Object.keys(OVER).find(o => k.startsWith(o)); return (at ? OVER[at] + ' ' : '') + COLOR_ITEMS[k].name; };
+  // as exported from Figma (6283:161976, 6283:162107)
+  const LINK_HALVES = '<path d="M9.59487 7.766C9.40545 7.57658 9.40545 7.26946 9.59487 7.08003L10.4362 6.23866C11.174 5.50076 11.174 4.30439 10.4362 3.5665C9.69834 2.8286 8.50205 2.8286 7.7642 3.5665L6.92287 4.40788C6.73346 4.5973 6.42636 4.5973 6.23694 4.40788C6.04753 4.21845 6.04753 3.91133 6.23694 3.7219L7.07827 2.88053C8.19495 1.76378 10.0054 1.76378 11.1221 2.88053C12.2388 3.99728 12.2388 5.80788 11.1221 6.92463L10.2808 7.766C10.0914 7.95543 9.78428 7.95543 9.59487 7.766Z"/><path d="M4.40774 6.2366C4.59715 6.42603 4.59715 6.73315 4.40774 6.92257L3.56641 7.76395C2.82856 8.50185 2.82856 9.69821 3.56641 10.4361C4.30426 11.174 5.50056 11.174 6.23841 10.4361L7.07973 9.59473C7.26915 9.4053 7.57625 9.4053 7.76566 9.59473C7.95508 9.78415 7.95508 10.0913 7.76566 10.2807L6.92434 11.1221C5.80766 12.2388 3.99716 12.2388 2.88048 11.1221C1.7638 10.0053 1.7638 8.19473 2.88048 7.07798L3.72181 6.2366C3.91122 6.04718 4.21832 6.04718 4.40774 6.2366Z"/>';
+  const linkSvg = (linked) => `<svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">${LINK_HALVES}<path d="${linked
+    ? 'M5.77132 7.57483C5.59012 7.75604 5.59012 8.04984 5.77132 8.23105C5.95252 8.41226 6.2463 8.41226 6.4275 8.23105L8.23199 6.42645C8.41319 6.24524 8.41319 5.95144 8.23199 5.77023C8.05079 5.58902 7.75701 5.58902 7.57581 5.77023L5.77132 7.57483Z'
+    : 'M3.54004 2.88288C3.35883 2.70168 3.06503 2.70168 2.88382 2.88288C2.70261 3.06408 2.70261 3.35786 2.88382 3.53906L10.4632 11.1183C10.6444 11.2995 10.9382 11.2995 11.1194 11.1183C11.3006 10.9371 11.3006 10.6433 11.1194 10.4622L3.54004 2.88288Z'}"/></svg>`;
+  const colorBox = document.getElementById('color-settings'), colorPop = document.getElementById('color-pop'), linkTip = document.getElementById('link-tip');
+  const linkAll = document.getElementById('link-all'), colorReset = document.getElementById('color-reset');
+  linkAll.innerHTML = linkSvg(true) + '사이트 스타일 연결';
+  const colorRow = (k) => colorBox.querySelector(`[data-color="${k}"]`);
+  const shownColors = () => colorGroups().flatMap(([, parts]) => Object.values(parts).flat());
+  // the list holds only what this header type has; a colour set for the other type is kept for when it comes back
+  function syncColorList() {
+    colorBox.innerHTML = colorGroups().map(([title, parts]) => `<section><h3>${title}</h3>${Object.entries(parts).map(([at, keys]) =>
+      `<div class="color-part"${at ? ` data-over="${at}"` : ''}>` + (at ? `<h4>${OVER[at]}</h4>` : '') + keys.map(k => `
+        <div class="color-row" data-color="${k}">
+          <button type="button" class="color-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="${colorFull(k)} 색상"><i class="swatch"></i><span>${COLOR_ITEMS[k].name}</span><small class="tag" hidden></small></button>
+          <button type="button" class="color-link"></button>
+        </div>`).join('') + '</div>').join('')}</section>`).join('');
+    applyColors(); syncColorUse();
+  }
+  const logoSettings = document.querySelector('.logo-settings');
+  document.getElementById('proto-bg').addEventListener('change', e => logoSettings.classList.toggle('real-bg', e.target.checked));
+  function applyColors() {
+    Object.entries(COLOR_ITEMS).forEach(([k, o]) => {
+      const v = colorOf(k), row = colorRow(k), { linked } = colors[k];   // no row: the other header type's colour
+      preview.style.setProperty(o.css, cssColor(v));
+      if (k === 'bg') logoSettings.style.setProperty('--thumb-bg', cssColor(v));
+      if ('blur' in o.site) preview.style.setProperty(o.css + '-blur', v.blur ? `blur(${v.blur}px)` : 'none');
+      if (!row) return;
+      row.querySelector('.swatch').style.setProperty('--c', cssColor(v));
+      const tag = row.querySelector('.tag'); tag.hidden = !v.blur; tag.textContent = `블러 ${v.blur}`;
+      const link = row.querySelector('.color-link');
+      if (link.dataset.linked !== String(linked)) {
+        link.dataset.linked = linked; link.innerHTML = linkSvg(linked);
+        link.setAttribute('aria-label', `${colorFull(k)} ${linkLabel(linked)}`);
+      }
+    });
+    linkAll.disabled = shownColors().every(k => colors[k].linked);
+    const now = (set, k) => JSON.stringify(set[k].linked || set[k].own);
+    colorReset.disabled = shownColors().every(k => now(colors, k) === now(colorsAtOpen, k));
+  }
+  function linkLabel(linked) { return linked ? '사이트 스타일 연결 끊기' : '사이트 스타일 연결'; }
+  function setLinked(k, linked) {
+    colors[k].own ??= { ...COLOR_ITEMS[k].site };   // starts from the colour it had
+    colors[k].linked = linked;
+  }
+
+  // hovering an item marks what has its colour in the preview, only where it can be seen right now: the preview itself never moves
+  const PLAIN = ':is(.sf-header, .sfm-header):not(.overlap, .sf-sheet > *), .sf-sheet, .sfm-screen, .sfi-drawer';
+  const NOT_FG = '.sfm-util, .back, .sfi-util, .icon, .s2-field';   // 보조 텍스트, 검색창 아이콘 and Set 2 + C's 검색창 텍스트 have their own colour
+  const inkOf = (root, skip) => {   // the words and icons in it
+    const out = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, n =>
+      n.nodeType === 3 ? (n.data.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP)
+      : n.matches('.cart-badge, .sf-logo' + (skip ? ', ' + skip : '')) ? NodeFilter.FILTER_REJECT
+      : n.matches('svg, .mi') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP);
+    while (walk.nextNode()) out.push(walk.currentNode);
+    return out;
+  };
+  const MARKS = {   // color: view → the elements and words that have it
+    bg: (v) => v.querySelectorAll(PLAIN + ', .s2-drop'),
+    fg: (v) => [...v.querySelectorAll(PLAIN)].flatMap(el => inkOf(el, NOT_FG)),
+    line: (v) => v.querySelectorAll('.sf-field, .sfm-field'),
+    search: (v) => v.querySelectorAll('.icon .mi, .icon svg'),
+    input: (v) => [...v.querySelectorAll('.s2-field')].flatMap(el => inkOf(el, '.icon')),
+    field: (v) => v.querySelectorAll('.s2-field'),
+    overlay: (v) => v.querySelectorAll('.sfi-dim, .sf-dim'),
+    darkBg: (v) => v.querySelectorAll('.on-dark > .ov-bg'),
+    darkFg: (v) => [...v.querySelectorAll('.overlap.on-dark')].flatMap(el => inkOf(el)),
+    lightBg: (v) => v.querySelectorAll('.overlap:not(.on-dark) > .ov-bg'),
+    lightFg: (v) => [...v.querySelectorAll('.overlap:not(.on-dark)')].flatMap(el => inkOf(el)),
+    second: (v) => [...v.querySelectorAll('.sfm-util, .back, .sfi-util')].flatMap(el => inkOf(el)),
+    badge: (v) => v.querySelectorAll(':is(.sf-header, .sfm-header):not(.overlap) .cart-badge'),
+    darkBadge: (v) => v.querySelectorAll('.on-dark .cart-badge'),
+    lightBadge: (v) => v.querySelectorAll('.overlap:not(.on-dark) .cart-badge'),
+  };
+  ['badge', 'darkBadge', 'lightBadge'].forEach(k => { MARKS[k + 'Num'] = (v) => [...MARKS[k](v)].map(b => b.firstChild); });
+  let marked = null;
+  const marks = document.createElement('div'); marks.className = 'color-marks'; marks.setAttribute('aria-hidden', 'true');
+  // where a node shows, in px on the screen: cut to its frame, the scroll areas it is in and the drawer in front of it
+  // anywhere: whether the header shows it at all, however small or far off the preview is scrolled
+  function seenBox(node, k, anywhere = false) {
+    const el = node.nodeType === 3 ? node.parentElement : node;
+    if (!el.checkVisibility({ visibilityProperty: true })) return null;
+    const range = document.createRange(); range.selectNodeContents(node);
+    const q = (node.nodeType === 3 ? range : node).getBoundingClientRect();
+    if (!q.width || (!q.height && !anywhere)) return null;   // in a very small preview a line of text rounds to no height
+    const b = { l: q.left, t: q.top, r: q.right, b: q.bottom };
+    if (k === 'line') b.t = b.b - 1;
+    const pad = anywhere || /[bB]g$|overlay|field/.test(k) ? 0 : k === 'line' ? 4 : 2;   // the areas run to the frame's edge, so their line stays inside
+    b.l -= pad; b.t -= pad; b.r += pad; b.b += pad;
+    for (let p = el; p && p !== preview; p = p.parentElement) {
+      if (p === el || !p.matches('.frame, .device, .sfi-screen, .sfi-drawer, .sfm-body' + (anywhere ? '' : ', .canvas, .real'))) continue;
+      const c = p.getBoundingClientRect();
+      const bars = p.matches('.canvas, .real') ? [p.offsetWidth - p.clientWidth, p.offsetHeight - p.clientHeight] : [0, 0];   // its scrollbars
+      b.l = Math.max(b.l, c.left); b.t = Math.max(b.t, c.top); b.r = Math.min(b.r, c.right - bars[0]); b.b = Math.min(b.b, c.bottom - bars[1]);
+    }
+    const label = !anywhere && el.closest('.state-row')?.querySelector('.state-label');   // stays in place over the frames when they are scrolled sideways
+    if (label) b.l = Math.max(b.l, label.getBoundingClientRect().right);
+    const drawer = !el.closest('.sfi-drawer') && el.closest('.sfi-screen')?.querySelector('.sfi-drawer');
+    if (drawer) { const c = drawer.getBoundingClientRect(); drawer.matches('.search') ? b.r = Math.min(b.r, c.left) : b.l = Math.max(b.l, c.right); }
+    const seen = anywhere ? b.r > b.l && b.b >= b.t : b.r - b.l > 2 && b.b - b.t > 2;
+    return seen ? b : null;
+  }
+  function drawMarks() {
+    marks.textContent = '';
+    if (!marked || picking) return;   // not while a colour is being edited: the outline would sit on top of the result
+    const view = document.getElementById('view-' + currentView), at = view.getBoundingClientRect();
+    const boxes = [];
+    [...MARKS[marked](view)].forEach(n => {
+      const b = seenBox(n, marked); if (b) boxes.push(b);
+    });
+    marks.append(...boxes.map(b => {
+      const i = document.createElement('i');
+      i.style.cssText = `left:${b.l - at.left}px;top:${b.t - at.top}px;width:${b.r - b.l}px;height:${b.b - b.t}px`;
+      return i;
+    }));
+    if (marks.parentElement !== view) view.append(marks);
+  }
+  // 실제 화면: only the colours it shows right now can be edited; 상태별 보기 has every state, so all of them can.
+  // The one being edited stays on until its picker closes
+  function syncColorUse() {
+    if (!preview.classList.contains('color-editing')) return;
+    colorBox.querySelectorAll('.color-row').forEach(row => {
+      const k = row.dataset.color;
+      const off = currentView === 'real' && k !== picking && ![...MARKS[k](views.real)].some(n => seenBox(n, k, true));
+      if (off === row.classList.contains('is-off')) return;
+      row.classList.toggle('is-off', off);
+      row.querySelectorAll('button').forEach(b => off ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled'));
+    });
+  }
+  const headWatch = new MutationObserver(() => { syncColorUse(); syncTextUse(); if (marked) drawMarks(); });
+  real.querySelectorAll('.live-head').forEach(h => headWatch.observe(h, { childList: true }));
+  const markColor = (k) => { if (k !== marked) { marked = k; drawMarks(); } };
+  colorBox.addEventListener('mouseover', e => markColor(e.target.closest('.color-row')?.dataset.color || null));
+  colorBox.addEventListener('mouseleave', () => markColor(null));
+  // by keyboard: the focused item, unless the mouse is on one
+  const hoveredColor = () => colorBox.querySelector('.color-row:hover')?.dataset.color || null;
+  colorBox.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) markColor(hoveredColor() || e.target.closest('.color-row').dataset.color); });
+  colorBox.addEventListener('focusout', () => markColor(hoveredColor()));
+  preview.addEventListener('scroll', () => requestAnimationFrame(() => { syncColorUse(); if (marked) drawMarks(); }), true);   // after the header has changed with it
+  new ResizeObserver(() => { if (marked) drawMarks(); }).observe(preview);
+
+  // the picker
+  let picking = null, hsv = { h: 0, s: 0, v: 0 }, paletteOpen = false;
+  const hsvToHex = ({ h, s, v }) => [5, 3, 1].map(n => { const t = (n + h / 60) % 6; return Math.round((v - v * s * Math.max(0, Math.min(t, 4 - t, 1))) * 255).toString(16).padStart(2, '0'); }).join('').toUpperCase();
+  function readHsv(hex) {   // black, white and grey have no hue of their own: the last one stays
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), v = Math.max(r, g, b), d = v - Math.min(r, g, b);
+    if (d) hsv.h = 60 * (v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4);
+    if (v) hsv.s = d / v;
+    hsv.v = v;
+  }
+  function openColor(k) {
+    if (picking) colorRow(picking).querySelector('.color-btn').setAttribute('aria-expanded', 'false');
+    picking = k; paletteOpen = false; hsv = { h: 0, s: 0, v: 0 }; readHsv(colorOf(k).hex);
+    colorRow(k).querySelector('.color-btn').setAttribute('aria-expanded', 'true');
+    colorPop.setAttribute('aria-label', `${colorFull(k)} 색상`);
+    colorPop.innerHTML = `
+      <div class="color-mode">
+        <label><input type="radio" name="color-mode" value="site"><span>사이트 스타일 따르기<small>사이트의 색상 테마를 변경하면 자동으로 변경돼요.</small></span><img src="assets/icon-check.svg" alt=""></label>
+        <label><input type="radio" name="color-mode" value="own"><span>직접 설정하기<small>색상 테마를 변경해도 설정한 색상이 유지돼요.</small></span><img src="assets/icon-check.svg" alt=""></label>
+      </div>
+      <div class="color-own">
+        <div class="color-tabs" role="tablist"><button type="button" role="tab" data-color-tab="custom">Custom</button><button type="button" role="tab" data-color-tab="palette">Palette</button></div>
+        <div class="color-pane" data-pane="custom">
+          <div class="sv" tabindex="0" role="slider" aria-label="채도와 명도"><i></i></div>
+          <input class="bar hue" type="range" min="0" max="360" aria-label="색조">
+          <input class="bar alpha" type="range" min="0" max="100" aria-label="불투명도">
+          <div class="hex-row">HEX<div class="hex-field"><span>#<input type="text" data-in="hex" maxlength="7" spellcheck="false" aria-label="HEX 코드"></span><span><input type="text" inputmode="numeric" data-in="a" aria-label="불투명도 (%)">%</span></div></div>
+        </div>
+        <div class="color-pane" data-pane="palette"><p class="palette-label">추천 색상</p><div class="palette">${PALETTE.map(h => `<button type="button" data-hex="${h}" aria-label="#${h}"><i class="swatch" style="display:block;--c:#${h}"></i></button>`).join('')}</div></div>
+        ${'blur' in COLOR_ITEMS[k].site ? `<div class="color-blur">
+          <label>블러<input type="checkbox" class="switch" role="switch" id="blur-on" aria-describedby="blur-hint"></label>
+          <div class="slider">
+            <button type="button" data-blur="-1" aria-label="블러 줄이기"><img src="assets/icon-minus-small.svg" alt=""></button>
+            <div class="range"><input type="range" id="color-blur" min="1" max="${BLUR_MAX}" aria-label="블러 강도"><output for="color-blur"></output></div>
+            <button type="button" data-blur="1" aria-label="블러 늘리기"><img src="assets/icon-plus-small.svg" alt=""></button></div>
+          <p id="blur-hint">블러를 켜면 뒤 화면이 흐리게 비쳐요. 색상을 투명하게 할수록 더 잘 보여요.</p></div>` : ''}
+      </div>`;
+    colorPop.hidden = false;
+    syncPicker(); syncColorUse(); drawMarks();
+  }
+  function syncPicker() {
+    const v = colorOf(picking), { linked } = colors[picking], $ = (q) => colorPop.querySelector(q);
+    $(`[name="color-mode"][value="${linked ? 'site' : 'own'}"]`).checked = true;
+    $('.color-own').hidden = linked;
+    colorPop.querySelectorAll('[data-color-tab]').forEach(b => b.setAttribute('aria-selected', String((b.dataset.colorTab === 'palette') === paletteOpen)));
+    colorPop.querySelectorAll('[data-pane]').forEach(p => { p.hidden = (p.dataset.pane === 'palette') !== paletteOpen; });
+    Object.entries({ h: hsv.h, s: hsv.s, v: hsv.v, solid: '#' + v.hex }).forEach(([n, x]) => $('[data-pane="custom"]').style.setProperty('--' + n, x));
+    $('.sv').setAttribute('aria-valuetext', `채도 ${Math.round(hsv.s * 100)}%, 명도 ${Math.round(hsv.v * 100)}%`);
+    $('.sv').setAttribute('aria-valuenow', Math.round(hsv.s * 100));
+    $('.hue').value = hsv.h; $('.alpha').value = v.a; $('[data-in="hex"]').value = v.hex; $('[data-in="a"]').value = v.a;
+    colorPop.querySelectorAll('[data-hex]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hex === v.hex)));
+    if ('blur' in v) {
+      $('#blur-on').checked = !!v.blur; $('.color-blur .slider').hidden = !v.blur;
+      $('#color-blur').value = v.blur; $('output').textContent = v.blur; $('.range').style.setProperty('--p', (v.blur - 1) / (BLUR_MAX - 1));
+      $('[data-blur="-1"]').disabled = v.blur <= 1; $('[data-blur="1"]').disabled = v.blur >= BLUR_MAX;
+    }
+    const r = colorRow(picking).getBoundingClientRect(), edge = document.querySelector('.panel').getBoundingClientRect().right;
+    colorPop.style.left = Math.max(8, Math.min(edge + 8, innerWidth - colorPop.offsetWidth - 8)) + 'px';
+    colorPop.style.top = Math.max(65, Math.min(r.top - 8, innerHeight - colorPop.offsetHeight - 8)) + 'px';
+  }
+  function editColor(change) {
+    const { own } = colors[picking];
+    if (change.hex && !own.a) own.a = 100;   // a fully transparent colour would stay invisible
+    Object.assign(own, change); applyColors(); syncPicker();
+  }
+  // also called while the page is being set up, before there is a picker
+  function closeColor() {
+    linkTip.hidden = true;
+    if (!picking) return;
+    colorRow(picking).querySelector('.color-btn').setAttribute('aria-expanded', 'false');
+    colorPop.hidden = true; picking = null;
+    syncColorUse(); drawMarks();
+  }
+  function pickSv(e) {
+    const r = colorPop.querySelector('.sv').getBoundingClientRect(), at = (n) => Math.min(1, Math.max(0, n));
+    hsv.s = at((e.clientX - r.left) / r.width); hsv.v = 1 - at((e.clientY - r.top) / r.height);
+    editColor({ hex: hsvToHex(hsv) });
+  }
+  colorPop.addEventListener('pointerdown', e => {
+    const sv = e.target.closest('.sv'); if (!sv) return;
+    sv.setPointerCapture(e.pointerId); pickSv(e);
+  });
+  colorPop.addEventListener('pointermove', e => { if (e.target.closest('.sv')?.hasPointerCapture(e.pointerId)) pickSv(e); });
+  colorPop.addEventListener('keydown', e => {
+    if (e.target.matches('.hex-field input') && e.key === 'Enter') e.target.blur();
+    const by = { ArrowLeft: ['s', -1], ArrowRight: ['s', 1], ArrowUp: ['v', 1], ArrowDown: ['v', -1] }[e.key];
+    if (!by || !e.target.matches('.sv')) return;
+    e.preventDefault();
+    hsv[by[0]] = Math.min(1, Math.max(0, hsv[by[0]] + by[1] * (e.shiftKey ? .1 : .01)));
+    editColor({ hex: hsvToHex(hsv) });
+  });
+  colorPop.addEventListener('input', e => {
+    if (e.target.matches('.hue')) { hsv.h = +e.target.value; editColor({ hex: hsvToHex(hsv) }); }
+    else if (e.target.matches('.alpha')) editColor({ a: +e.target.value });
+    else if (e.target.id === 'color-blur') editColor({ blur: +e.target.value });
+  });
+  colorPop.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'blur-on') {
+      if (!t.checked) lastBlur[picking] = colorOf(picking).blur;
+      editColor({ blur: t.checked ? lastBlur[picking] || BLUR_START : 0 });
+    } else if (t.name === 'color-mode') { setLinked(picking, t.value === 'site'); readHsv(colorOf(picking).hex); applyColors(); syncPicker(); }
+    else if (t.dataset.in === 'hex') {
+      let hex = t.value.trim().replace('#', '').toUpperCase();
+      if (/^[0-9A-F]{3}$/.test(hex)) hex = [...hex].map(c => c + c).join('');
+      if (/^[0-9A-F]{6}$/.test(hex)) { readHsv(hex); editColor({ hex }); } else syncPicker();   // anything else goes back to the last value
+    } else if (t.dataset.in === 'a') {
+      const n = parseFloat(t.value);
+      Number.isFinite(n) ? editColor({ a: Math.min(100, Math.max(0, Math.round(n))) }) : syncPicker();
+    }
+  });
+  colorPop.addEventListener('click', e => {
+    const tab = e.target.closest('[data-color-tab]'), chip = e.target.closest('[data-hex]'), step = e.target.closest('[data-blur]');
+    if (tab) { paletteOpen = tab.dataset.colorTab === 'palette'; syncPicker(); }
+    else if (chip) { const { hex } = chip.dataset; readHsv(hex); editColor({ hex }); }
+    else if (step) editColor({ blur: colorOf(picking).blur + +step.dataset.blur });
+  });
+  colorBox.addEventListener('click', e => {
+    const row = e.target.closest('.color-row'); if (!row || row.classList.contains('is-off')) return;
+    const k = row.dataset.color;
+    if (e.target.closest('.color-link')) {
+      setLinked(k, !colors[k].linked); applyColors();
+      if (picking === k) { readHsv(colorOf(k).hex); syncPicker(); }
+      else if (!colors[k].linked) openColor(k);   // cut off to set its own colour: straight on to the picker
+      showLinkTip(row.querySelector('.color-link'));
+    } else if (e.target.closest('.color-btn')) picking === k ? closeColor() : openColor(k);
+  });
+  // on the link: what it does. On an item that is off: why. On the button for all of them: how many it changes
+  function showLinkTip(at) {
+    linkTip.hidden = !at; if (!at) return;
+    const r = at.getBoundingClientRect();
+    linkTip.textContent = at === linkAll ? `직접 설정한 색상 ${shownColors().filter(k => !colors[k].linked).length}개가 사이트 스타일과 연결돼요` : at.matches('.is-off') ? '지금 화면에 없는 색상이에요' : linkLabel(at.dataset.linked === 'true');
+    linkTip.style.left = Math.min(r.left + r.width / 2, 320 - 8 - linkTip.offsetWidth / 2) + 'px';
+    linkTip.style.top = (r.bottom + 6 + linkTip.offsetHeight > innerHeight - 8 ? r.top - 6 - linkTip.offsetHeight : r.bottom + 6) + 'px';
+  }
+  colorBox.addEventListener('mouseover', e => showLinkTip(e.target.closest('.is-off') || e.target.closest('.color-link')));
+  colorBox.addEventListener('mouseleave', () => showLinkTip(null));
+  colorBox.addEventListener('focusin', e => showLinkTip(e.target.matches(':focus-visible') ? e.target.closest('.is-off') || e.target.closest('.color-link') : null));
+  colorBox.addEventListener('focusout', () => showLinkTip(null));
+  colorBox.addEventListener('scroll', () => { showLinkTip(null); if (picking) syncPicker(); });
+  linkAll.setAttribute('aria-describedby', 'link-tip');
+  linkAll.addEventListener('mouseenter', () => { if (!linkAll.disabled) showLinkTip(linkAll); });
+  linkAll.addEventListener('focus', () => { if (linkAll.matches(':focus-visible')) showLinkTip(linkAll); });
+  ['mouseleave', 'blur'].forEach(t => linkAll.addEventListener(t, () => showLinkTip(null)));
+  linkAll.addEventListener('click', () => { closeColor(); showLinkTip(null); shownColors().forEach(k => { colors[k].linked = true; }); applyColors(); });
+  const askColorReset = confirmReset('color-confirm', () => { shownColors().forEach(k => { colors[k] = structuredClone(colorsAtOpen[k]); }); applyColors(); });
+  colorReset.addEventListener('click', () => { closeColor(); askColorReset(); });
+  document.addEventListener('pointerdown', e => { if (picking && !e.target.closest('.color-pop, .color-row')) closeColor(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !picking) return;
+    const b = colorRow(picking).querySelector('.color-btn'); closeColor(); b.focus();
+  });
+  window.addEventListener('resize', () => { if (picking) syncPicker(); });
+  syncColorList();
+
+  /* ── 하위 메뉴 O / X ── */
+  // the tip sits outside the scrolling settings, so they never cut it off
+  const offTip = document.getElementById('off-tip');
+  function showTip(e) {
+    const row = e.target.closest('.is-off'); if (!row) return hideTip();
+    const r = row.getBoundingClientRect();
+    offTip.textContent = isOff(row.dataset.role || textRole) ? '추가된 하위 메뉴가 없어요' : '지금 화면에 없는 텍스트예요';
+    offTip.hidden = false;
+    offTip.style.left = r.left + r.width / 2 + 'px';
+    offTip.style.top = (r.bottom + 6 + offTip.offsetHeight > innerHeight - 8 ? r.top - 6 - offTip.offsetHeight : r.bottom + 6) + 'px';
+  }
+  ['mouseover', 'focusin'].forEach(t => onText(t, showTip));
+  ['mouseleave', 'focusout'].forEach(t => onText(t, hideTip));
+  sizeBox.addEventListener('scroll', hideTip);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+  const subBtns = document.querySelectorAll('[data-has-sub]');
+  subBtns.forEach(b => b.addEventListener('click', () => {
+    if (hasSub === !!b.dataset.hasSub) return;
+    hasSub = !hasSub;
+    subBtns.forEach(x => x.setAttribute('aria-pressed', String(!!x.dataset.hasSub === hasSub)));
+    clearTimeout(hlTimer); hideHighlight(); hideTip();
+    if (!hasSub) {
+      unfolded.delete('d-sub'); unfolded.delete('m-sub');
+      if (textRole === 'sub') { textRole = 'nav'; if (!document.querySelector('[data-page="text"]').hidden) showDesignPage('size'); }
+    }
+    renderSize(); renderVariant(); setPage(page);
+    if (currentView === 'states' && fitMode) fit();
+  }));
+
+  /* ── 시안 ── */
+  const planBtns = document.querySelectorAll('[data-plan]');
+  function setPlan(next) {
+    plan = next; unfolded.clear();
+    planBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.plan === plan)));
+    closeMenus(); clearTimeout(hlTimer); hideHighlight();
+    if (!document.querySelector('[data-page="text"]').hidden) showDesignPage('size');   // only B안 has that page
+    renderSize();
+  }
+  planBtns.forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.plan; }));
+  // the choice is in the address (#a, #b), so a link can open a given one
+  window.addEventListener('hashchange', () => { const k = location.hash.slice(1) || 'a'; if (PLANS.includes(k) && k !== plan) setPlan(k); });
+  setPlan(plan);
 
   /* ── logo settings ── */
-  const VARIANT_LABEL = { dark: '밝은 배경용 로고', white: '어두운 배경용 로고' };
   const notice = document.getElementById('logo-notice');
   const CARD = {
-    white: { title: '어두운 배경용 로고', desc: '밝은 색상의 로고를 권장해요.' },
-    dark:  { title: '밝은 배경용 로고', desc: '어두운 색상의 로고를 권장해요.' },
+    white: { title: '밝은 로고', desc: '어두운 배경에서 잘 보이는 로고를 권장해요.' },
+    dark:  { title: '어두운 로고', desc: '밝은 배경에서 잘 보이는 로고를 권장해요.' },
   };
   const cardsEl = document.getElementById('logo-cards'), fileInput = document.getElementById('logo-file');
   const esc = (t) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -969,7 +2388,7 @@
       const other = v === 'dark' ? 'white' : 'dark', f = files[v];
       const body = uploaded[v] ? `
         <div class="image"><img src="${f.src}" alt="${CARD[v].title} 미리보기">
-          <button type="button" class="edit" data-logo-act="pick" aria-label="${CARD[v].title} 변경"><img src="assets/icon-edit.svg" alt=""></button></div>
+          <span class="edit" aria-hidden="true"><img src="assets/icon-edit.svg" alt=""></span></div>
         <div class="info"><div class="file"><span>${esc(f.name)}</span><small>${esc(f.size)}</small></div>
           <div class="acts"><button type="button" data-logo-act="pick">변경</button><button type="button" class="danger" data-logo-act="remove">삭제</button></div></div>` : `
         <button type="button" class="image" data-logo-act="restore"><svg class="plus" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10.5003 3.99708C10.5003 3.62889 10.2018 3.33041 9.83359 3.33041C9.4654 3.33041 9.16692 3.62889 9.16692 3.99708V9.16374L4.00033 9.16374C3.63214 9.16374 3.33367 9.46222 3.33367 9.83041C3.33367 10.1986 3.63214 10.4971 4.00033 10.4971H9.16692V16C9.16692 16.3682 9.4654 16.6667 9.83359 16.6667C10.2018 16.6667 10.5003 16.3682 10.5003 16V10.4971H15.9999C16.3681 10.4971 16.6666 10.1986 16.6666 9.83041C16.6666 9.46222 16.3681 9.16374 15.9999 9.16374H10.5003V3.99708Z" fill="currentColor"/></svg>로고 업로드</button>
@@ -1000,8 +2419,8 @@
   function syncProto() {
     const opts = [...protoSelect.options];
     protoBtn.querySelector('span').textContent = opts.find(o => o.value === protoSelect.value).textContent;
-    protoMenu.innerHTML = opts.filter(o => !o.hidden).map(o =>
-      `<button type="button" role="menuitemradio" aria-checked="${o.value === protoSelect.value}" data-proto="${o.value}">${o.textContent}</button>`).join('');
+    protoMenu.innerHTML = opts.filter(o => !o.hidden).map((o, i, all) => (o.parentElement.label && o.parentElement !== all[i - 1].parentElement ? `<p class="shape-test">${o.parentElement.label}</p>` : '') +
+      `<button type="button"${o.parentElement.label ? ' class="shape-test"' : ''} role="menuitemradio" aria-checked="${o.value === protoSelect.value}" data-proto="${o.value}">${o.textContent}</button>`).join('');
   }
   protoBtn.addEventListener('click', () => toggleProtoMenu(protoMenu.hidden));
   protoMenu.addEventListener('click', e => {
@@ -1014,29 +2433,30 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleProtoMenu(false); });
   notice.addEventListener('click', e => { if (e.target.closest('[data-go-logo]')) document.querySelector('.tab[data-tab="logo"]').click(); });
   function syncLogos() {
+    changed();   // without a logo the header hugs its text only
     renderCards();
     syncProto();
     document.querySelectorAll('.logo-option .thumb img').forEach(img => { img.src = files[img.closest('.logo-option').querySelector('input').value].src; });
     // preview
     document.querySelectorAll('[data-logo-slot]').forEach(el => { el.innerHTML = logoInner(el.dataset.logoSlot); });
-    // choices: an unregistered version can't be picked; the shown selection is what is actually applied
+    // there is something to choose only when both logos are registered
     const count = uploaded.dark + uploaded.white;
-    document.querySelectorAll('[data-needs-logo]').forEach(g => { g.hidden = count === 0; });
+    document.querySelectorAll('[data-needs-logo]').forEach(g => { g.hidden = count < 2 || ('needsOverlap' in g.dataset && !canOverlap()); });
     document.querySelectorAll('.logo-settings input[type="radio"]').forEach(input => {
       const slot = input.name.replace('logo-', '');
-      input.disabled = !uploaded[input.value];
       input.checked = effectiveLogo(slot) === input.value;
-      input.closest('.logo-option').classList.toggle('disabled', input.disabled);
-      input.closest('.logo-option').querySelector('.cap').innerHTML = VARIANT_LABEL[input.value] + (input.disabled ? ' 없음' : '');
     });
     // notice
     const GO = `<button type="button" class="go" data-go-logo>로고 등록하기<img src="assets/icon-chevron-right-16.svg" alt=""></button>`;
-    notice.hidden = count === 2;
-    document.querySelector('.logo-intro').hidden = count === 0;
+    notice.hidden = count === 2 || (count === 1 && !canOverlap());   // a header that can't overlap uses one logo anyway
+    document.querySelector('.logo-intro').hidden = count < 2;
+    const single = document.getElementById('logo-single');
+    single.hidden = count !== 1;
     if (count === 1) {
-      const have = uploaded.dark ? 'dark' : 'white', miss = uploaded.dark ? 'white' : 'dark';
-      const where = miss === 'white' ? '어두운 배경' : '밝은 배경';
-      notice.innerHTML = `<div><strong>${VARIANT_LABEL[miss]}가 없어요</strong>모든 상태에 ${VARIANT_LABEL[have]}가 표시돼요.<br>${where} 위에서는 잘 보이지 않을 수 있어요.</div>${GO}`;
+      const have = uploaded.dark ? 'dark' : 'white', thumb = single.querySelector('.thumb');
+      thumb.classList.toggle('dark', have === 'white');
+      thumb.querySelector('img').src = files[have].src;
+      notice.innerHTML = `<div>헤더 배경 밝기에 따라 다른 로고를 표시하고 싶다면<br>로고를 하나 더 등록해 주세요.</div>${GO}`;
     } else if (count === 0) {
       notice.innerHTML = `<div><strong>등록된 로고가 없어요</strong>헤더에 로고가 표시되지 않아요.<br>로고 탭에서 로고를 등록해 주세요.</div>${GO}`;
     }
@@ -1065,10 +2485,11 @@
   // logos are registered elsewhere in the builder; this switch only simulates that state for the prototype
   document.getElementById('proto-logos').addEventListener('change', e => {
     const v = e.target.value;
-    uploaded.dark = v === 'both' || v === 'dark' || v === 'color' || v === 'example';
-    uploaded.white = v === 'both' || v === 'white' || v === 'example';
-    files.dark = { ...(v === 'example' ? EXAMPLE.dark : v === 'color' ? SAMPLE.color : SAMPLE.dark) };
-    files.white = { ...(v === 'example' ? EXAMPLE.white : SAMPLE.white) };
+    const shape = SHAPES[v];
+    uploaded.dark = !!shape || v === 'both' || v === 'dark' || v === 'color' || v === 'example';
+    uploaded.white = !!shape || v === 'both' || v === 'white' || v === 'example';
+    files.dark = { ...(shape ? shape.dark : v === 'example' ? EXAMPLE.dark : v === 'color' ? SAMPLE.color : SAMPLE.dark) };
+    files.white = { ...(shape ? shape.white : v === 'example' ? EXAMPLE.white : SAMPLE.white) };
     syncLogos();
   });
   syncLogos();
@@ -1076,13 +2497,14 @@
   /* ── view switch ── */
   let currentView = 'states';
   const views = { states: document.getElementById('view-states'), real: document.getElementById('view-real') };
-  document.querySelectorAll('.preview-title .segmented button').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.preview-title [data-view]').forEach(btn => btn.addEventListener('click', () => {
     currentView = btn.dataset.view;
-    document.querySelectorAll('.preview-title .segmented button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    document.querySelectorAll('.preview-title [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
     Object.entries(views).forEach(([k, el]) => { el.hidden = k !== currentView; });
     document.getElementById('preview-desc').textContent = currentView === 'real'
       ? '직접 조작하며 헤더가 어떻게 동작하는지 확인해 보세요.' : '다양한 상황에서 헤더가 어떻게 보이는지 확인해 보세요.';
     currentView === 'real' ? layoutReal() : (fitMode && fit());
+    syncColorUse(); syncTextUse();
   }));
 
   new ResizeObserver(() => {
@@ -1090,29 +2512,60 @@
     else if (fitMode) fit();
   }).observe(document.querySelector('.preview'));
 
-  /* ── header design switch (prototype only) ── */
-  const setButtons = document.querySelectorAll('.set-switch [data-header-set]');
-  const syncSetButtons = () => setButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.headerSet === headerSet)));
-  setButtons.forEach(b => b.addEventListener('click', () => {
-    if (b.dataset.headerSet === headerSet) return;
+  /* ── 헤더 유형 ── */
+  const typeBtn = document.getElementById('type-btn'), typeMenu = document.getElementById('type-menu');
+  const toggleTypeMenu = (open) => { typeMenu.hidden = !open; typeBtn.setAttribute('aria-expanded', String(open)); };
+  function syncType() {
+    const cur = HEADER_TYPES[headerSet];
+    typeBtn.querySelector('span').textContent = cur.name;
+    typeBtn.setAttribute('aria-label', `헤더 유형: ${cur.name}`);
+    typeMenu.innerHTML = [[true, '겹치기 가능한 헤더'], [false, '겹치기 불가능한 헤더']].map(([overlap, title]) =>
+      `<div class="group" role="group" aria-label="${title}"><p aria-hidden="true">${title}</p>${Object.entries(HEADER_TYPES).filter(([, t]) => t.overlap === overlap).map(([k, t]) =>
+        `<button type="button" role="menuitemradio" aria-checked="${k === headerSet}" data-type="${k}">${t.name}<small>${t.desc}</small></button>`).join('')}</div>`).join('');
+    // Set 11 + I open their menu and search over the header, so the logo doesn't change there
+    // a header that can't overlap has one logo for every state
+    document.getElementById('logo-intro').textContent = canOverlap() ? '헤더 상태에 따라 어떤 로고를 표시할지 설정해 주세요.' : '헤더에 표시할 로고를 골라 주세요.';
+    document.getElementById('logo-base-title').closest('.logo-group').classList.toggle('plain', !canOverlap());
+    document.getElementById('logo-base-desc').textContent = is11I()
+      ? '헤더가 첫 섹션과 겹치지 않을 때, 스크롤 시 적용돼요.' : '헤더가 첫 섹션과 겹치지 않을 때, 스크롤 시, 메뉴 · 검색창을 열었을 때 적용돼요.';
+  }
+  function setHeaderSet(next) {
+    if (next === headerSet) return;
+    closeColor();
+    unfolded.clear();
+    if (!document.querySelector('[data-page="text"]').hidden) showDesignPage('size');   // the text item may not exist in the other type
     Object.assign(logosBySet[headerSet], logos);   // keep this design's picks
-    headerSet = b.dataset.headerSet;
+    headerSet = next;
     Object.assign(logos, logosBySet[headerSet]);
-    try { localStorage.setItem('hsp-header-set', headerSet); } catch (e) {}
     document.body.dataset.headerSet = headerSet;
-    syncSetButtons();
+    useHeaderSet();
+    syncType();
+    syncColorList();
+    applySize();
+    renderSize();
     renderVariant();
     setPage(page);
     syncLogos();
     if (currentView === 'states' && fitMode) fit();
-  }));
-  syncSetButtons();
+  }
+  typeBtn.addEventListener('click', () => { toggleTypeMenu(typeMenu.hidden); if (!typeMenu.hidden) typeMenu.querySelector('[aria-checked="true"]').focus(); });
+  typeMenu.addEventListener('click', e => { const b = e.target.closest('[data-type]'); if (b) { toggleTypeMenu(false); typeBtn.focus(); setHeaderSet(b.dataset.type); } });
+  typeMenu.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const all = [...typeMenu.querySelectorAll('[data-type]')], i = all.indexOf(document.activeElement);
+    all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus();
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.type-picker')) toggleTypeMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !typeMenu.hidden) { toggleTypeMenu(false); typeBtn.focus(); } });
+  syncType();
 
   fit();
 })();
 
-  // first entry opens on the 로고 tab (which also shows 실제 화면), as in Figma 5709:235735
-  document.querySelector('.tab[data-tab="logo"]').click();
+  // first entry opens on the 디자인 tab's list, with 실제 화면 in the preview
+  document.querySelector('.tab[data-tab="design"]').click();
+  document.querySelector('.preview-title [data-view="real"]').click();
 </script>
 </body>
 </html>
