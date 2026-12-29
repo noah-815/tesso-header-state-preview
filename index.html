@@ -228,10 +228,10 @@
   .logo-card button:focus-visible { outline: 2px solid #2f6fed; outline-offset: -2px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* 디자인 > 크기 및 폰트 (Figma Builder 5832:138637) */
-  .size-settings { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 32px; }
+  .size-settings { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
   .size-reset { flex: none; padding: 20px; border-top: 1px solid var(--sep-10); background: var(--bg-01); }   /* stays below the scrolling settings (Figma Builder 5991:180145) */
-  .size-settings .segmented { background: var(--bg-02); }
-  .size-settings .segmented button { flex: 1; }
+  .size-dev { flex: none; margin: 8px 20px 12px; background: var(--bg-02); }   /* above the scrolling settings, so it stays in place */
+  .size-dev button { flex: 1; }
   .size-body { display: flex; flex-direction: column; gap: 32px; }
   .size-body h3 { height: 20px; margin-bottom: 20px; font-size: 12px; line-height: 18px; font-weight: 600; }
   .size-body hr { border: 0; height: 1px; background: var(--sep-10); }
@@ -277,8 +277,7 @@
   .link-btn svg { display: block; width: 14px; height: 14px; }
   /* an item the shop has nothing for (하위 메뉴 without any sub menu) or that 실제 화면 doesn't show right now: dimmed, can't be edited, says why on hover and focus */
   .is-off, .is-off button { cursor: default; }
-  .text-rows > button.is-off > *, .text-row.is-off > *, #text-form.is-off > * { opacity: .4; }
-  #text-form.is-off input { cursor: default; }
+  .text-rows > button.is-off > *, .text-row.is-off > * { opacity: .4; }
   /* 색상 (Figma Builder 6283:161928, 4334:18110) */
   .link-all { display: flex; align-items: center; gap: 4px; margin-left: auto; height: 28px; padding: 0 8px; border: 1px solid var(--sep-16); border-radius: 6px; font-size: 11px; line-height: 14px; font-weight: 500; white-space: nowrap; }
   .link-all:hover:not(:disabled) { background: var(--bg-02); }
@@ -898,11 +897,11 @@
       <button type="button" class="back" data-back aria-label="디자인 목록으로 돌아가기"><img src="assets/icon-back.svg" alt=""></button>
       <h2>크기 및 폰트</h2>
     </div>
+    <div class="segmented size-dev" role="group" aria-label="편집할 화면">
+      <button type="button" data-size-dev="d" aria-pressed="true">데스크탑</button>
+      <button type="button" data-size-dev="m" aria-pressed="false">모바일</button>
+    </div>
     <div class="size-settings">
-      <div class="segmented" role="group" aria-label="편집할 화면">
-        <button type="button" data-size-dev="d" aria-pressed="true">데스크탑</button>
-        <button type="button" data-size-dev="m" aria-pressed="false">모바일</button>
-      </div>
       <div class="size-body">
         <section><h3>크기 · 간격</h3><div class="slide-group" id="slide-group"></div></section>
         <hr>
@@ -1411,7 +1410,8 @@
   // search text (field, results) is left out on purpose: it stays at its defined 13px (본문 4 size) / 120% and has no
   // control. It may be opened up later if users ask for it
   const MENU_ROLES = { nav: '상위 메뉴', sub: '하위 메뉴', util: '기본 메뉴' };
-  const ROLE_NOTE = { util: '로그인 · 장바구니' };   // what the item covers, under its name
+  // what the item covers, next to its name: only the words it changes. On mobile the bag is in the bar: one of Set 5's 헤더 버튼, an icon in the others
+  const roleNote = (dev, role) => ({ button: '메뉴 · 장바구니', util: dev === 'd' ? '로그인 · 장바구니' : '로그인' })[role];
   const ROLES_BY_SET = {
     '2C': { d: { nav: '상위 메뉴', sub: '하위 메뉴' }, m: MENU_ROLES },
     '5A': { d: { nav: '상위 메뉴', sub: '하위 메뉴' }, m: { button: '헤더 버튼', ...MENU_ROLES } },
@@ -1477,13 +1477,17 @@
   const LABEL_W = 176, PAD = 32;
   let zoom = 0.4, fitMode = true;
 
-  // largest zoom at which desktop + mobile sit side by side without horizontal scroll
-  // (the 2-depth mobile menu in the "메뉴 열림" row continues to the right, as in the spec)
+  // largest zoom at which every row fits without horizontal scroll, the widest one included:
+  // "메뉴 열림" has the 2-depth mobile menu as a third screen when there is a sub menu
   function fitZoom() {
     const avail = canvas.clientWidth - PAD * 2 - LABEL_W;
-    // row width = 1920z + 390z + one gap of (56z + 12)
-    const z = (avail - 12) / (1920 + 390 + 56);
-    return Math.min(1, Math.max(MIN, z));
+    // row width = the screens at native width × z + a gap of (56z + 12) between them
+    const fits = [...canvas.querySelectorAll('.frames')].map(row => {
+      const gaps = row.children.length - 1;
+      const wide = [...row.children].reduce((w, f) => w + (f.classList.contains('desktop') ? 1920 : 390), 0);
+      return (avail - 12 * gaps) / (wide + 56 * gaps);
+    });
+    return Math.min(1, Math.max(MIN, Math.min(...fits)));
   }
   function apply(z, anchor) {
     z = Math.min(MAX, Math.max(MIN, z));
@@ -1559,30 +1563,31 @@
   };
   let page = 'main';
   const HEAD_IN_IMAGE = { desktop: 63, mobile: 60 };   // header space drawn into the 상품 목록 page images; the page moves with 헤더 높이
-  const liveDevices = [];
+  const liveDevices = [], liveStates = [];
   real.querySelectorAll('.device').forEach(el => {
     const kind = el.dataset.device, head = el.querySelector('.live-head');
     const st = { scrolled: false, open: false, sub: false, search: false };
-    const render = () => {
+    const markup = (st) => {   // the header in a given state
       const top = canOverlap() && PAGES[page].overlap && !st.scrolled && !st.open ? { cls: 'overlap on-dark', logo: 'overlapDark' } : {};
       if (is2C()) {
         const open = !st.open ? '' : st.search ? 'search' : kind === 'mobile' && st.sub ? 'sub' : 'menu';
-        head.innerHTML = kind === 'desktop' ? s2Desktop(hasSub || open === 'search' ? open : '') : s2Mobile(open);
-        watchDrops(head);
-        el.style.overflowY = kind === 'mobile' && open ? 'hidden' : '';
-      } else if (is11I()) {
+        return kind === 'desktop' ? s2Desktop(hasSub || open === 'search' ? open : '') : s2Mobile(open);
+      }
+      if (is11I()) {
         const under = PAGES[page].overlap && !st.scrolled ? OVER_DARK : {};
-        head.innerHTML = !st.open ? iHeader(kind, under) : st.search ? iSearch(kind, under) : iMenu(kind, st.sub, under);
-        el.style.overflowY = st.open ? 'hidden' : '';
-      } else if (kind === 'desktop') {
-        el.style.overflowY = '';
+        return !st.open ? iHeader(kind, under) : st.search ? iSearch(kind, under) : iMenu(kind, st.sub, under);
+      }
+      if (kind === 'desktop') {
         const bar = act(!st.open ? desktopHeader(top) : desktopOpen(st.search ? { cls: is8L() ? 'is-open' : '', below: desktopSearch() }
           : { cls: 'is-open', current: 'Shop', below: desktopExpanded() }), 'Search', 'search');
-        head.innerHTML = hasSub ? act(bar, 'Shop', 'toggle') : bar;
-      } else {
-        head.innerHTML = st.open ? act(st.sub ? mobileDepth2() : mobileDepth1(false, st.search ? SEARCH.query : ''), 'Close', 'toggle').replace('class="sfm-field"', '$& data-act="search"') : act(mobileHeader(top), 'Menu', 'toggle');
-        el.style.overflowY = st.open ? 'hidden' : '';
+        return hasSub ? act(bar, 'Shop', 'toggle') : bar;
       }
+      return st.open ? act(st.sub ? mobileDepth2() : mobileDepth1(false, st.search ? SEARCH.query : ''), 'Close', 'toggle').replace('class="sfm-field"', '$& data-act="search"') : act(mobileHeader(top), 'Menu', 'toggle');
+    };
+    const render = () => {
+      head.innerHTML = markup(st);
+      if (is2C()) watchDrops(head);
+      el.style.overflowY = st.open && (kind === 'mobile' || is11I()) ? 'hidden' : '';
       el.dataset.headerState = st.open ? 'open' : st.scrolled ? 'scrolled' : 'top';
     };
     el.addEventListener('scroll', () => { const v = el.scrollTop > 0; if (v !== st.scrolled) { st.scrolled = v; render(); } });
@@ -1610,6 +1615,27 @@
     });
     head.addEventListener('mousedown', () => clearTimeout(wait));
     head.addEventListener('mouseleave', () => { clearTimeout(wait); if (!is11I() && kind === 'desktop') hoverMenu(false); });
+    // for the colours and the text (k: a key of MARKS): the states this page can put the header in, the one to show first
+    const reachable = (k) => {
+      const { scrolled } = st, shut = { open: false, sub: false, search: false };
+      const bar = [{ ...shut, scrolled }, { ...shut, scrolled: !scrolled }];
+      const menu = hasSub || is11I() || kind === 'mobile' ? [{ ...shut, scrolled, open: true }] : [];   // a text header has no menu to open on desktop without a sub menu
+      const sub = hasSub && (is11I() || kind === 'mobile') ? [{ ...shut, scrolled, open: true, sub: true }] : [];   // on desktop the text header's menu is the sub menu
+      const search = [{ ...shut, scrolled, open: true, search: true }];
+      if (/^(dark|light)/.test(k)) return [{ ...shut, scrolled: false }];   // over the first section: the top of the page, all closed
+      if (/^(search|input|field|line)$/.test(k)) return [...search, ...menu, ...bar];
+      if (k.startsWith('tx-')) return [...bar, ...menu, ...sub, ...search];   // text: the state that changes least
+      return [...menu, ...sub, ...search, ...bar];   // an open header has the shared colours, so the page needn't scroll
+    };
+    const go = (next) => { Object.assign(st, next); render(); if (el.scrollTop > 0 !== st.scrolled) el.scrollTop = st.scrolled ? 100 : 0; };
+    liveStates.push({ kind,
+      has: (k) => reachable(k).some(s => { const t = document.createElement('template'); t.innerHTML = markup(s); return [...MARKS[k](t.content)].length; }),
+      seen: (k) => [...MARKS[k](head)].some(n => seenBox(n, k, true)),
+      show(k) {
+        const was = { ...st };
+        if (!reachable(k).some(s => { go(s); return this.seen(k); })) go(was);
+      },
+    });
     liveDevices.push(() => {
       const [src, offset] = PAGES[page][kind], img = el.querySelector('.live-page img');
       // Set 8 + L: the floating card with its margin is taller than the header space drawn into the non-overlap page image
@@ -1654,7 +1680,7 @@
     closeColor();
     preview.classList.toggle('color-editing', name === 'color');
     document.querySelectorAll('.design-page').forEach(pg => { pg.hidden = pg.dataset.page !== name; });
-    syncColorUse(); syncTextUse();
+    syncColorUse();
   };
   document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => showDesignPage(b.dataset.open)));
   document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { if (b.dataset.back === 'size') renderSize(); showDesignPage(b.dataset.back || 'list'); }));
@@ -1682,21 +1708,12 @@
   const styleSummary = role => styleName(sizeDev, role) + (isCustom(sizeDev, role) ? '' : ` · ${WEIGHTS[textValues(sizeDev, role).weight]}`);
   function hideTip() { document.getElementById('off-tip').hidden = true; }
   const isOff = role => role === 'sub' && !hasSub;
-  // 실제 화면: only the text it shows right now, on the device being edited, can be edited; 상태별 보기 has every state, so all of it can
-  const textPageOpen = () => ['size', 'text'].some(n => !document.querySelector(`[data-page="${n}"]`).hidden);
-  const notShown = role => textPageOpen() && currentView === 'real'
-    && ![...real.querySelectorAll(`.device[data-device="${sizeDev === 'd' ? 'desktop' : 'mobile'}"] [data-tx="${role}"]`)].some(n => seenBox(n, 'text', true));
-  // the values stay as they were set and come back once the text is there again
+  // every text is on each page in some state of the header, so only a sub menu the shop doesn't have is off
   function syncTextUse() {
-    const items = [...textRows.querySelectorAll('[data-role]')].map(el => [el, el.dataset.role]);
-    if (!inline()) items.push([textForm, textRole]);   // B안: the page of the item, which stays open
-    items.forEach(([el, role]) => {
-      const off = isOff(role) || notShown(role);
-      if (off !== el.classList.contains('is-off')) { el.classList.toggle('is-off', off); hideTip(); if (off) closeMenus(); }
+    textRows.querySelectorAll('[data-role]').forEach(el => {
+      const off = isOff(el.dataset.role);
+      el.classList.toggle('is-off', off);
       (el.matches('button') ? [el] : el.querySelectorAll('button')).forEach(b => ['aria-disabled', 'aria-describedby'].forEach((a, i) => off ? b.setAttribute(a, ['true', 'off-tip'][i]) : b.removeAttribute(a)));
-      el.querySelectorAll('input').forEach(i => { i.readOnly = off; });
-      const fold = off && el.querySelector('[data-fold][aria-expanded="true"]');
-      if (fold) keepPlace(() => { unfolded.delete(`${sizeDev}-${role}`); fold.setAttribute('aria-expanded', 'false'); el.querySelector('.row-body').hidden = true; });
     });
   }
   function renderSize() {
@@ -1714,7 +1731,7 @@
       </div>`).join('');
     slideGroup.querySelectorAll('.slide-item').forEach(syncSlide);
     textRows.innerHTML = Object.entries(ROLES[sizeDev]).map(([k, name]) => inline() ? `<div class="text-row" data-role="${k}">${textRow(k)}</div>` :
-      `<button type="button" data-role="${k}"><span class="name">${name}${ROLE_NOTE[k] ? `<small>${ROLE_NOTE[k]}</small>` : ''}</span><span>${styleSummary(k)}</span><img src="assets/icon-chevron-right-edge.svg" alt=""></button>`).join('');
+      `<button type="button" data-role="${k}"><span class="name">${name}${roleNote(sizeDev, k) ? `<small>${roleNote(sizeDev, k)}</small>` : ''}</span><span>${styleSummary(k)}</span><img src="assets/icon-chevron-right-edge.svg" alt=""></button>`).join('');
     syncTextUse();
   }
   function syncSlide(item) {
@@ -1725,9 +1742,10 @@
     item.querySelector('[data-step="-1"]').disabled = v <= o.min;
     item.querySelector('[data-step="1"]').disabled = v >= o.max;
   }
-  // marks what the slider changes in the preview: stays while the knob is held, then goes shortly (HL_HOLD) after the last change
+  // marks what the slider changes in the preview: stays while the slider is hovered or the knob is held, then goes shortly (HL_HOLD) after the last change
   const HL_HOLD = 500, HL_HOLD_TEXT = 800;   // ms. Text stays longer: the eye has to come over from the menu that just closed
-  let hlHeld = false, hlTimer = 0, hlHover = false;   // hlHover: the mark is there for a hovered text item, not for a change
+  let hlHeld = false, hlTimer = 0, hlHover = false;   // hlHover: the mark is there for a hovered text item, not for a change or an item just opened
+  let slideHover = false;   // the same for a hovered slider
   // 텍스트 스타일: the item the mouse is on, or the one focused by keyboard. An open one counts by its name only, not by its controls
   const TEXT_ITEM = ':is(.fold-btn, button[data-role])';
   const hoveredText = () => [':hover', ':focus-visible'].map(on => textRows.querySelector(TEXT_ITEM + on)).find(b => b && b.checkVisibility() && !b.closest('.is-off'));
@@ -1737,11 +1755,11 @@
     if (b) preview.dataset.hl = `${sizeDev}-tx-${b.closest('[data-role]').dataset.role}`; else delete preview.dataset.hl;
   };
   function highlightSize(key, hold = hlHeld) {
-    clearTimeout(hlTimer); hlHover = false;
+    clearTimeout(hlTimer); hlHover = false; slideHover = false;
     preview.dataset.hl = `${sizeDev}-${key}`;
     if (!hold) hlTimer = setTimeout(hideHighlight, key.startsWith('tx-') ? HL_HOLD_TEXT : HL_HOLD);
   }
-  // 텍스트 스타일: marked while a dropdown is open, then goes shortly (HL_HOLD_TEXT) after it closes or after the last change
+  // 텍스트 스타일: marked while a dropdown is open, then goes shortly (HL_HOLD_TEXT) after it closes, after the last change or after its item was opened
   const highlightText = (hold = false) => highlightSize('tx-' + textRole, hold);
   const releaseText = () => { if (preview.dataset.hl?.includes('-tx-')) { clearTimeout(hlTimer); hlTimer = setTimeout(hideHighlight, HL_HOLD_TEXT); } };
   // hovering a text item marks its words, only where they show right now: the preview itself never moves. Not while a dropdown is
@@ -1751,6 +1769,20 @@
     if (!hoveredText() && !hlHover) return;   // a mark left by a change goes by its own timer
     clearTimeout(hlTimer); hideHighlight();
   }));
+  // 크기 · 간격: hovering a slider or its buttons (not the name above) marks what it changes, as for the text items. After a change
+  // the mark goes even with the mouse still there, so the result can be seen; it comes back when the slider is entered again
+  let slideOn = null;   // the slider the mouse or the keyboard is on
+  function hoverSlide(slider) {
+    if (slider === slideOn) return;
+    slideOn = slider;
+    if (hlHeld || textRows.querySelector('.dd-menu:not([hidden])')) return;
+    if (slider) { highlightSize(slider.closest('.slide-item').dataset.key, true); slideHover = true; }
+    else if (slideHover) { slideHover = false; hideHighlight(); }   // a mark left by a change goes by its own timer
+  }
+  slideGroup.addEventListener('mouseover', e => hoverSlide(e.target.closest('.slider')));
+  slideGroup.addEventListener('mouseleave', () => hoverSlide(null));
+  slideGroup.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) hoverSlide(e.target.closest('.slider')); });
+  slideGroup.addEventListener('focusout', () => hoverSlide(slideGroup.querySelector('.slider:hover')));
   slideGroup.addEventListener('pointerdown', e => {
     if (e.target.type !== 'range') return;
     hlHeld = true; highlightSize(e.target.closest('.slide-item').dataset.key);
@@ -1792,13 +1824,21 @@
   textRows.addEventListener('click', e => {
     const b = e.target.closest('button[data-role]'); if (!b || b.matches('.is-off')) return;
     textRole = b.dataset.role;
-    renderText(); showDesignPage('text'); showPreviewFor(sizeDev, textRole);
+    renderText(); showDesignPage('text');
+    showPreviewFor(sizeDev, textRole); highlightText();
   });
 
-  // 상태별 보기: brings the row with the menu a text role lives in into view. 실제 화면 stays as the user left it
+  // 실제 화면: puts the device being edited in a state that shows the text, unless it is in view already: when its item is
+  // unfolded (A안) or opened (B안), so it is clear which words it is about, and again when a control of it is used.
+  // 상태별 보기: brings the row with the menu it lives in into view
   function showPreviewFor(dev, role) {
+    if (currentView === 'real') {
+      const d = liveStates.find(x => x.kind === (dev === 'd' ? 'desktop' : 'mobile'));
+      if (!d.seen('tx-' + role)) d.show('tx-' + role);
+      return;
+    }
     if (role === 'button' || (dev === 'd' && role === 'nav' && !is11I())) return;   // Set 11 has its menu in the drawer
-    if (currentView === 'states') revealState('menu-open');
+    revealState('menu-open');
   }
   function revealState(name) {
     const r = canvas.querySelector(`[data-state="${name}"]`).getBoundingClientRect(), c = canvas.getBoundingClientRect();
@@ -1838,7 +1878,7 @@
         <div><span class="f-label">자간</span><div class="tf plain" data-kind="ls"><input type="text" aria-label="${label}자간" value="${v.ls}%"></div></div>
       </div>`;
   }
-  const unfolded = new Set();   // A안: the items open now, as '<device>-<role>'. They start folded
+  const unfolded = new Set();   // A안: the items open now, as '<device>-<role>', one per device at most. They start folded
   // A안: one text item in the list
   function textRow(role) {
     const custom = isCustom(sizeDev, role) && !isOff(role), v = textValues(sizeDev, role), name = ROLES[sizeDev][role];
@@ -1847,7 +1887,7 @@
     const body = custom
       ? customBox(v, name + ' ', weight) + `<button type="button" class="link-btn" data-link aria-label="${name} 사이트 스타일 연결">${LINK_ICON}사이트 스타일 연결</button>`
       : styleDropdown(`${name} 스타일`, text[sizeDev][role].style) + weight;
-    return `<button type="button" class="fold-btn" data-fold aria-expanded="${open}"><span class="name">${name}${ROLE_NOTE[role] ? `<small>${ROLE_NOTE[role]}</small>` : ''}</span><span class="value">${styleSummary(role)}</span><img src="assets/icon-chevron-down-dark.svg" alt=""></button><div class="row-body"${open ? '' : ' hidden'}>${body}</div>`;
+    return `<button type="button" class="fold-btn" data-fold aria-expanded="${open}"><span class="name">${name}${roleNote(sizeDev, role) ? `<small>${roleNote(sizeDev, role)}</small>` : ''}</span><span class="value">${styleSummary(role)}</span><img src="assets/icon-chevron-down-dark.svg" alt=""></button><div class="row-body"${open ? '' : ' hidden'}>${body}</div>`;
   }
   // where the edited item's controls are: its row in the list in A안, its own page in B안
   const formEl = () => inline() ? textRows.querySelector(`[data-role="${textRole}"]`) : textForm;
@@ -1857,7 +1897,6 @@
     document.getElementById('text-title').textContent = `${DEV[sizeDev].label} - ${ROLES[sizeDev][textRole]}`;
     const weight = dropdown('weight', '굵기', v.weight, Object.entries(WEIGHTS));
     textForm.innerHTML = styleDropdown('스타일', text[sizeDev][textRole].style) + (custom ? customBox(v, '', weight) : weight);
-    syncTextUse();
   }
   // in the list, the item an event belongs to becomes the one being edited
   function editRole(e) { const row = e.target.closest('.text-row'); if (row) textRole = row.dataset.role; }
@@ -1897,16 +1936,28 @@
     const need = top + sizeBox.clientHeight - natural;
     sizeBody.style.paddingBottom = need > 0 ? need + 'px' : '';
   }
-  function keepPlace(change) {
-    const top = sizeBox.scrollTop;
-    change(); padForScroll(top); sizeBox.scrollTop = top;
+  // still: what has to stay where it is on the screen when something above it gets shorter
+  function keepPlace(change, still) {
+    const at = still?.getBoundingClientRect().top;
+    let top = sizeBox.scrollTop;
+    change();
+    if (still) top = Math.max(0, top + still.getBoundingClientRect().top - at + sizeBox.scrollTop - top);
+    padForScroll(top); sizeBox.scrollTop = top;
   }
   sizeBox.addEventListener('scroll', () => { if (sizeBody.style.paddingBottom) padForScroll(sizeBox.scrollTop); });
   function toggleFold(btn) {
     const key = `${sizeDev}-${textRole}`, open = !unfolded.has(key);
-    open ? unfolded.add(key) : unfolded.delete(key);
-    keepPlace(() => { btn.setAttribute('aria-expanded', String(open)); formEl().querySelector('.row-body').hidden = !open; });
-    if (open) formEl().scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // one at a time: the open item is the one the preview shows
+    Object.keys(ROLES[sizeDev]).forEach(role => unfolded.delete(`${sizeDev}-${role}`));
+    if (open) unfolded.add(key);
+    keepPlace(() => textRows.querySelectorAll('.text-row').forEach(row => {
+      const on = open && row.dataset.role === textRole;
+      row.querySelector('.fold-btn').setAttribute('aria-expanded', String(on)); row.querySelector('.row-body').hidden = !on;
+    }), btn);
+    if (!open) return;   // folding leaves the preview as it is
+    formEl().scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (currentView === 'real') showPreviewFor(sizeDev, textRole);
+    highlightText();
   }
   const LIMIT = { size: [8, 120], ls: [-20, 50] };
   function setField(kind, value) {
@@ -1944,9 +1995,14 @@
     } else if (e.target.closest('.dd-btn')) {
       const menu = dd.querySelector('.dd-menu'), open = menu.hidden;
       closeMenus(dd); menu.hidden = !open; dd.querySelector('.dd-btn').setAttribute('aria-expanded', String(open));
-      if (open && inline()) { showPreviewFor(sizeDev, textRole); placeMenu(menu); }
+      if (open && (inline() || currentView === 'real')) showPreviewFor(sizeDev, textRole);
+      if (open && inline()) placeMenu(menu);
       if (open) highlightText(true); else releaseText();
-      if (open) menu.querySelector('[aria-checked="true"]').focus({ preventScroll: dd.dataset.dd === 'style' });   // the style menu opens from 제목 1
+      if (open) {   // on the current value, in the middle of the list when it is a long one
+        const now = menu.querySelector('[aria-checked="true"]'), list = menu.querySelector('.list') || menu;
+        now.focus({ preventScroll: dd.dataset.dd === 'style' });
+        list.scrollTop += now.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - now.offsetHeight) / 2;
+      }
     }
   });
   // typed values apply on Enter or when leaving the field; anything that isn't a number goes back to the last value
@@ -1979,7 +2035,7 @@
   onText('focusin', e => {
     if (!e.target.closest('.tf') || e.target.closest('.is-off')) return;
     editRole(e);
-    if (inline()) showPreviewFor(sizeDev, textRole);
+    if (inline() || currentView === 'real') showPreviewFor(sizeDev, textRole);
     highlightText();
   });
   document.addEventListener('click', e => { if (!e.target.closest('.dd')) { closeMenus(); releaseText(); } });
@@ -2112,6 +2168,7 @@
     lightBadge: (v) => v.querySelectorAll('.overlap:not(.on-dark) .cart-badge'),
   };
   ['badge', 'darkBadge', 'lightBadge'].forEach(k => { MARKS[k + 'Num'] = (v) => [...MARKS[k](v)].map(b => b.firstChild); });
+  ['nav', 'sub', 'util', 'button'].forEach(role => { MARKS['tx-' + role] = (v) => v.querySelectorAll(`[data-tx="${role}"]`); });   // 텍스트 스타일
   let marked = null;
   const marks = document.createElement('div'); marks.className = 'color-marks'; marks.setAttribute('aria-hidden', 'true');
   // where a node shows, in px on the screen: cut to its frame, the scroll areas it is in and the drawer in front of it
@@ -2154,19 +2211,32 @@
     }));
     if (marks.parentElement !== view) view.append(marks);
   }
-  // 실제 화면: only the colours it shows right now can be edited; 상태별 보기 has every state, so all of them can.
-  // The one being edited stays on until its picker closes
+  // 실제 화면: a colour can be edited if the page it is on shows it in some state of the header, not only the one it is in now.
+  // One no state of this page has (밝은 배경 위, or 어두운 배경 위 where nothing overlaps) is off. 상태별 보기 has every state
+  let onPage = {}, onPageFor = '';
+  function colorOnPage(k) {
+    const now = [headerSet, page, hasSub].join();
+    if (now !== onPageFor) { onPageFor = now; onPage = {}; }
+    return onPage[k] ??= liveStates.some(d => d.has(k));
+  }
+  // picking a colour the header isn't showing puts it in a state that does; PC and 모바일 each stay as they are if they show it
+  // already, or never do. One over the first section always goes to the top of the page with everything closed
+  function revealColor(k) {
+    if (currentView !== 'real') return;
+    const over = Object.keys(OVER).some(o => k.startsWith(o));
+    liveStates.forEach(d => { if (d.has(k) && (over || !d.seen(k))) d.show(k); });
+  }
   function syncColorUse() {
     if (!preview.classList.contains('color-editing')) return;
     colorBox.querySelectorAll('.color-row').forEach(row => {
       const k = row.dataset.color;
-      const off = currentView === 'real' && k !== picking && ![...MARKS[k](views.real)].some(n => seenBox(n, k, true));
+      const off = currentView === 'real' && !colorOnPage(k);
       if (off === row.classList.contains('is-off')) return;
       row.classList.toggle('is-off', off);
       row.querySelectorAll('button').forEach(b => off ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled'));
     });
   }
-  const headWatch = new MutationObserver(() => { syncColorUse(); syncTextUse(); if (marked) drawMarks(); });
+  const headWatch = new MutationObserver(() => { syncColorUse(); if (marked) drawMarks(); });
   real.querySelectorAll('.live-head').forEach(h => headWatch.observe(h, { childList: true }));
   const markColor = (k) => { if (k !== marked) { marked = k; drawMarks(); } };
   colorBox.addEventListener('mouseover', e => markColor(e.target.closest('.color-row')?.dataset.color || null));
@@ -2175,7 +2245,7 @@
   const hoveredColor = () => colorBox.querySelector('.color-row:hover')?.dataset.color || null;
   colorBox.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) markColor(hoveredColor() || e.target.closest('.color-row').dataset.color); });
   colorBox.addEventListener('focusout', () => markColor(hoveredColor()));
-  preview.addEventListener('scroll', () => requestAnimationFrame(() => { syncColorUse(); if (marked) drawMarks(); }), true);   // after the header has changed with it
+  preview.addEventListener('scroll', () => requestAnimationFrame(() => { if (marked) drawMarks(); }), true);   // after the header has changed with it
   new ResizeObserver(() => { if (marked) drawMarks(); }).observe(preview);
 
   // the picker
@@ -2297,6 +2367,7 @@
   colorBox.addEventListener('click', e => {
     const row = e.target.closest('.color-row'); if (!row || row.classList.contains('is-off')) return;
     const k = row.dataset.color;
+    if (picking !== k || e.target.closest('.color-link')) revealColor(k);
     if (e.target.closest('.color-link')) {
       setLinked(k, !colors[k].linked); applyColors();
       if (picking === k) { readHsv(colorOf(k).hex); syncPicker(); }
@@ -2308,7 +2379,7 @@
   function showLinkTip(at) {
     linkTip.hidden = !at; if (!at) return;
     const r = at.getBoundingClientRect();
-    linkTip.textContent = at === linkAll ? `직접 설정한 색상 ${shownColors().filter(k => !colors[k].linked).length}개가 사이트 스타일과 연결돼요` : at.matches('.is-off') ? '지금 화면에 없는 색상이에요' : linkLabel(at.dataset.linked === 'true');
+    linkTip.textContent = at === linkAll ? `직접 설정한 색상 ${shownColors().filter(k => !colors[k].linked).length}개가 사이트 스타일과 연결돼요` : at.matches('.is-off') ? '상태별 보기에서 확인해주세요' : linkLabel(at.dataset.linked === 'true');
     linkTip.style.left = Math.min(r.left + r.width / 2, 320 - 8 - linkTip.offsetWidth / 2) + 'px';
     linkTip.style.top = (r.bottom + 6 + linkTip.offsetHeight > innerHeight - 8 ? r.top - 6 - linkTip.offsetHeight : r.bottom + 6) + 'px';
   }
@@ -2338,7 +2409,7 @@
   function showTip(e) {
     const row = e.target.closest('.is-off'); if (!row) return hideTip();
     const r = row.getBoundingClientRect();
-    offTip.textContent = isOff(row.dataset.role || textRole) ? '추가된 하위 메뉴가 없어요' : '지금 화면에 없는 텍스트예요';
+    offTip.textContent = '추가된 하위 메뉴가 없어요';
     offTip.hidden = false;
     offTip.style.left = r.left + r.width / 2 + 'px';
     offTip.style.top = (r.bottom + 6 + offTip.offsetHeight > innerHeight - 8 ? r.top - 6 - offTip.offsetHeight : r.bottom + 6) + 'px';
@@ -2504,7 +2575,7 @@
     document.getElementById('preview-desc').textContent = currentView === 'real'
       ? '직접 조작하며 헤더가 어떻게 동작하는지 확인해 보세요.' : '다양한 상황에서 헤더가 어떻게 보이는지 확인해 보세요.';
     currentView === 'real' ? layoutReal() : (fitMode && fit());
-    syncColorUse(); syncTextUse();
+    syncColorUse();
   }));
 
   new ResizeObserver(() => {
