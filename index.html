@@ -296,6 +296,7 @@
   .color-btn[aria-expanded="true"] .swatch { outline: 2px solid #1a66ff; outline-offset: 1px; }
   .color-btn .tag { margin-left: -4px; padding: 3px 5px; border-radius: 4px; background: var(--bg-03); font-size: 11px; line-height: 14px; font-weight: 500; color: var(--text-quaternary); }
   .tag[hidden] { display: none; }
+  .color-btn .note { margin-left: -6px; font-size: 11px; line-height: 14px; color: var(--text-quaternary); white-space: nowrap; }   /* where the colour is used, as in the text style list */
   /* a connected colour shows its link only while the pointer or the keyboard is on the row; a disconnected one always shows it */
   .color-link { flex: none; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: -5px; border-radius: 4px; }
   .color-link:hover { background: var(--bg-03); }
@@ -363,9 +364,21 @@
 
   .off-tip {
     position: fixed; z-index: 40; width: max-content; max-width: 280px; padding: 8px 12px; border-radius: 6px; transform: translateX(-50%);
-    background: var(--gray-1100); color: #fff; text-align: center; white-space: pre-line; pointer-events: none;
+    background: var(--gray-1100); color: #fff; text-align: center; white-space: pre-line; text-wrap: balance; word-break: keep-all; pointer-events: none;
+    box-shadow: 0 0 0 1px #ffffff3d, 0 4px 12px #0003;   /* sets it apart from the 어두운 배경 위 surface, which has the same colour */
   }
   .off-tip[hidden] { display: none; }
+  /* what the last action did, with a way back: at the top of the preview */
+  .snackbar {
+    position: fixed; z-index: 44; left: calc((100vw + var(--panel-w)) / 2); top: calc(var(--topbar-h) + 16px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - var(--panel-w) - 32px);
+    display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 16px; border-radius: 8px; background: var(--gray-1100); color: #fff; box-shadow: 0 4px 16px #414e6133; word-break: keep-all; animation: snack-in .16s ease-out;
+  }
+  .snackbar[hidden] { display: none; }
+  .snackbar button { flex: none; height: 28px; padding: 0 10px; border-radius: 6px; background: #ffffff1f; font-weight: 500; }
+  .snackbar button:hover { background: #ffffff33; }
+  .snackbar button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  @keyframes snack-in { from { opacity: 0; translate: 0 -8px; } }
+  @media (prefers-reduced-motion: reduce) { .snackbar { animation: none; } }
   /* 텍스트 스타일 화면 (Figma Builder 5991:181323 · 6169:99250) */
   .text-settings { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
   .text-settings h3 { margin-bottom: 8px; font-size: 12px; line-height: 18px; font-weight: 500; color: var(--text-tertiary); }
@@ -1048,6 +1061,7 @@
 <div class="off-tip" id="off-tip" role="tooltip" hidden></div>
 <div class="off-tip" id="link-tip" role="tooltip" hidden></div>
 <div class="color-pop" id="color-pop" role="dialog" hidden></div>
+<div class="snackbar" id="snackbar" role="status" hidden><span></span><button type="button">실행 취소</button></div>
 <dialog class="confirm" id="size-confirm" aria-labelledby="size-confirm-title" aria-describedby="size-confirm-text">
   <h2 id="size-confirm-title">크기 및 폰트를 초기화할까요?</h2>
   <p id="size-confirm-text">현재 수정한 크기 및 폰트 설정값은 모두 초기화됩니다.</p>
@@ -2082,7 +2096,7 @@
   // after a reconnect brings it back
   // which header type has which colour, and on which screens: COLOR_GROUPS. As in Header Editor D (noah-815/tesso-header-editor-d)
   const COLOR_ITEMS = {
-    bg:       { name: '배경', css: '--header-bg', site: { hex: 'FFFFFF', a: 100, blur: 0 } },
+    bg:       { name: '헤더 배경', css: '--header-bg', site: { hex: 'FFFFFF', a: 100, blur: 0 } },
     fg:       { name: '텍스트·아이콘', css: '--header-fg', site: { hex: '111111', a: 100 } },
     badge:    { name: '장바구니 뱃지 배경', css: '--header-badge', site: { hex: '111111', a: 100 } },
     badgeNum: { name: '장바구니 뱃지 숫자', css: '--header-badge-num', site: { hex: 'FFFFFF', a: 100 } },
@@ -2091,12 +2105,12 @@
     input:    { name: '검색창 텍스트', css: '--header-input', site: { hex: '111111', a: 100 } },
     field:    { name: '검색창 배경', css: '--header-field', site: { hex: 'F5F5F5', a: 100 } },
     line:     { name: '검색창 구분선', css: '--header-border', site: { hex: '111111', a: 10 } },
-    overlay:  { name: '오버레이', css: '--header-overlay', site: { hex: '0F0E0D', a: 35, blur: 0 } },
-    darkBg:   { name: '배경', css: '--dark-bg', site: { hex: '000000', a: 0, blur: 0 } },
+    overlay:  { name: '메뉴·검색창 뒤 화면', css: '--header-overlay', site: { hex: '0F0E0D', a: 35, blur: 0 } },
+    darkBg:   { name: '헤더 배경', css: '--dark-bg', site: { hex: '000000', a: 0, blur: 0 } },
     darkFg:   { name: '텍스트·아이콘', css: '--dark-fg', site: { hex: 'FFFFFF', a: 100 } },
     darkBadge:     { name: '장바구니 뱃지 배경', css: '--dark-badge', site: { hex: 'FFFFFF', a: 100 } },
     darkBadgeNum:  { name: '장바구니 뱃지 숫자', css: '--dark-badge-num', site: { hex: '111111', a: 100 } },
-    lightBg:  { name: '배경', css: '--light-bg', site: { hex: 'FFFFFF', a: 0, blur: 0 } },
+    lightBg:  { name: '헤더 배경', css: '--light-bg', site: { hex: 'FFFFFF', a: 0, blur: 0 } },
     lightFg:  { name: '텍스트·아이콘', css: '--light-fg', site: { hex: '111111', a: 100 } },
     lightBadge:    { name: '장바구니 뱃지 배경', css: '--light-badge', site: { hex: '111111', a: 100 } },
     lightBadgeNum: { name: '장바구니 뱃지 숫자', css: '--light-badge-num', site: { hex: 'FFFFFF', a: 100 } },
@@ -2134,6 +2148,14 @@
     ? 'M5.77132 7.57483C5.59012 7.75604 5.59012 8.04984 5.77132 8.23105C5.95252 8.41226 6.2463 8.41226 6.4275 8.23105L8.23199 6.42645C8.41319 6.24524 8.41319 5.95144 8.23199 5.77023C8.05079 5.58902 7.75701 5.58902 7.57581 5.77023L5.77132 7.57483Z'
     : 'M3.54004 2.88288C3.35883 2.70168 3.06503 2.70168 2.88382 2.88288C2.70261 3.06408 2.70261 3.35786 2.88382 3.53906L10.4632 11.1183C10.6444 11.2995 10.9382 11.2995 11.1194 11.1183C11.3006 10.9371 11.3006 10.6433 11.1194 10.4622L3.54004 2.88288Z'}"/></svg>`;
   const colorBox = document.getElementById('color-settings'), colorPop = document.getElementById('color-pop'), linkTip = document.getElementById('link-tip');
+  // the snackbar goes after 6 s, but not while the pointer or the keyboard is on it
+  const snackbar = document.getElementById('snackbar');
+  let snackTimer = 0, snackUndo = null;
+  function hideSnack() { clearTimeout(snackTimer); snackbar.hidden = true; snackUndo = null; }
+  const snackWait = () => { clearTimeout(snackTimer); if (!snackbar.hidden) snackTimer = setTimeout(() => snackbar.matches(':hover, :focus-within') ? snackWait() : hideSnack(), 6000); };
+  function showSnack(text, undo) { snackbar.querySelector('span').textContent = text; snackUndo = undo; snackbar.hidden = false; snackWait(); }
+  snackbar.querySelector('button').addEventListener('click', () => snackUndo?.());
+  ['mouseleave', 'focusout'].forEach(t => snackbar.addEventListener(t, snackWait));
   const linkAll = document.getElementById('link-all'), colorReset = document.getElementById('color-reset');
   linkAll.innerHTML = linkSvg(true) + '사이트 스타일 연결';
   const colorRow = (k) => colorBox.querySelector(`[data-color="${k}"]`);
@@ -2143,14 +2165,21 @@
     colorBox.innerHTML = colorGroups().map(([title, parts]) => `<section><h3>${title}</h3>${Object.entries(parts).map(([at, keys]) =>
       `<div class="color-part"${at ? ` data-over="${at}"` : ''}>` + (at ? `<h4>${OVER[at]}</h4>` : '') + keys.map(k => `
         <div class="color-row" data-color="${k}">
-          <button type="button" class="color-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="${colorFull(k)} 색상"><i class="swatch"></i><span>${COLOR_ITEMS[k].name}</span><small class="tag" hidden></small></button>
+          <button type="button" class="color-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="${colorFull(k)} 색상"><i class="swatch"></i><span>${COLOR_ITEMS[k].name}</span>${k === 'second' ? '<small class="note"></small>' : ''}<small class="tag" hidden></small></button>
           <button type="button" class="color-link"></button>
         </div>`).join('') + '</div>').join('')}</section>`).join('');
-    applyColors(); syncColorUse();
+    syncColorNote(); applyColors(); syncColorUse();
+  }
+  // 보조 텍스트: what has it in this header type. Set 5 + A's mobile sub menu has the way back in it, once there is a sub menu
+  function syncColorNote() {
+    const row = colorRow('second'), text = is11I() ? '로그인 · 장바구니' : is2C() || !hasSub ? '로그인' : '로그인 · 뒤로 가기';
+    row.querySelector('.note').textContent = text;
+    row.querySelector('.color-btn').setAttribute('aria-label', `${colorFull('second')} (${text}) 색상`);
   }
   const logoSettings = document.querySelector('.logo-settings');
   document.getElementById('proto-bg').addEventListener('change', e => logoSettings.classList.toggle('real-bg', e.target.checked));
   function applyColors() {
+    hideSnack();   // another change to the colours: the way back no longer fits
     Object.entries(COLOR_ITEMS).forEach(([k, o]) => {
       const v = colorOf(k), row = colorRow(k), { linked } = colors[k];   // no row: the other header type's colour
       preview.style.setProperty(o.css, cssColor(v));
@@ -2415,7 +2444,8 @@
   function showLinkTip(at) {
     linkTip.hidden = !at; if (!at) return;
     const r = at.getBoundingClientRect();
-    linkTip.textContent = at === linkAll ? `직접 설정한 색상 ${shownColors().filter(k => !colors[k].linked).length}개가 사이트 스타일과 연결돼요` : at.matches('.is-off') ? '상태별 보기에서 확인해주세요' : linkLabel(at.dataset.linked === 'true');
+    const own = shownColors().filter(k => !colors[k].linked).length;
+    linkTip.textContent = at === linkAll ? `직접 설정한 색상 ${own}개가${own > 1 ? ' 모두' : ''}\n사이트 스타일 색상으로 바뀌어요` : at.matches('.is-off') ? '이 페이지에서는 쓰이지 않는 색상이에요\n상태별 보기에서 확인해주세요' : linkLabel(at.dataset.linked === 'true');
     linkTip.style.left = Math.min(r.left + r.width / 2, 320 - 8 - linkTip.offsetWidth / 2) + 'px';
     linkTip.style.top = (r.bottom + 6 + linkTip.offsetHeight > innerHeight - 8 ? r.top - 6 - linkTip.offsetHeight : r.bottom + 6) + 'px';
   }
@@ -2428,7 +2458,13 @@
   linkAll.addEventListener('mouseenter', () => { if (!linkAll.disabled) showLinkTip(linkAll); });
   linkAll.addEventListener('focus', () => { if (linkAll.matches(':focus-visible')) showLinkTip(linkAll); });
   ['mouseleave', 'blur'].forEach(t => linkAll.addEventListener(t, () => showLinkTip(null)));
-  linkAll.addEventListener('click', () => { closeColor(); showLinkTip(null); shownColors().forEach(k => { colors[k].linked = true; }); applyColors(); });
+  linkAll.addEventListener('click', e => {
+    closeColor(); showLinkTip(null);
+    const cut = shownColors().filter(k => !colors[k].linked);
+    cut.forEach(k => { colors[k].linked = true; }); applyColors();
+    showSnack(`색상 ${cut.length}개가 사이트 스타일 색상으로 바뀌었어요`, () => { cut.forEach(k => { colors[k].linked = false; }); applyColors(); });   // the colours set are kept
+    if (!e.detail) snackbar.querySelector('button').focus();   // by keyboard: the button just pressed is off now
+  });
   const askColorReset = confirmReset('color-confirm', () => { shownColors().forEach(k => { colors[k] = structuredClone(colorsAtOpen[k]); }); applyColors(); });
   colorReset.addEventListener('click', () => { closeColor(); askColorReset(); });
   document.addEventListener('pointerdown', e => { if (picking && !e.target.closest('.color-pop, .color-row')) closeColor(); });
@@ -2464,7 +2500,7 @@
       unfolded.delete('d-sub'); unfolded.delete('m-sub');
       if (textRole === 'sub') { textRole = 'nav'; if (!document.querySelector('[data-page="text"]').hidden) showDesignPage('size'); }
     }
-    renderSize(); renderVariant(); setPage(page);
+    renderSize(); renderVariant(); setPage(page); syncColorNote();
     if (currentView === 'states' && fitMode) fit();
   }));
 
