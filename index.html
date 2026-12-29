@@ -1673,7 +1673,7 @@
     let wait = 0;   // opens after a moment: opening redraws the bar, which would swallow a click made right on arrival
     const hoverMenu = (open) => {
       if (st.open === open || st.search) return;
-      if (!open && picking && !/^(dark|light)/.test(picking)) return;   // its colour is being edited: the mouse passing over on its way to the picker must not close it
+      if (!open && (picking ? !/^(dark|light)/.test(picking) : editingSubText())) return;   // its colour or text is being edited: the mouse passing over on its way back to the panel must not close it
       st.open = open; render();
     };
     head.addEventListener('mouseover', e => {
@@ -1971,6 +1971,8 @@
     textForm.innerHTML = styleDropdown('스타일', text[sizeDev][textRole].style) + (custom ? customBox(v, '', weight) : weight);
   }
   // in the list, the item an event belongs to becomes the one being edited
+  // 데스크탑 하위 메뉴 is unfolded (A안) or opened (B안), on the page in view
+  const editingSubText = () => sizeDev === 'd' && (inline() ? !!textRows.offsetParent && unfolded.has('d-sub') : !!textForm.offsetParent && textRole === 'sub');
   function editRole(e) { const row = e.target.closest('.text-row'); if (row) textRole = row.dataset.role; }
   // the edited device's role as a custom style of its own, starting from what it shows now
   function ownCustom() {
