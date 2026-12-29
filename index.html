@@ -734,15 +734,14 @@
   .desktop { --icon: var(--d-icon); --icon-gap: var(--d-iconGap); --btn-pad: 5px; }
   .mobile { --icon: var(--m-icon); --icon-gap: var(--m-iconGap); --btn-pad: 3px; }
   .sfi-screen { position: relative; height: 790px; overflow: hidden; line-height: 1.2; }
-  .frame.desktop .sfi-screen { background: url(assets/page-main-desktop.png) 0 -63px / 100% auto no-repeat; }
-  .frame.mobile .sfi-screen { background: url(assets/page-main-mobile.png) 0 -114px / 100% auto no-repeat; }
+  /* 상태별 보기: what is open lies on the plain page colour, not on the page itself */
+  .frame :is(.sfi-screen, .sf-screen), .s2-page { background: #fff; }
   .device.desktop .sfi-screen { height: 1080px; }
   .device.mobile .sfi-screen { height: 844px; }
   .sfi-dim, .sf-dim { background: var(--header-overlay); backdrop-filter: var(--header-overlay-blur); }
   .sfi-dim { position: absolute; inset: 0; }
   /* the text header (desktop): the overlay covers the page below what is open, so a see-through header never shows it behind */
   .sf-screen { position: relative; height: 790px; display: flex; flex-direction: column; }
-  .frame .sf-screen { background: url(assets/page-main-desktop.png) 0 -63px / 100% auto no-repeat; }
   .device .sf-screen { height: 1080px; }
   .sf-screen > * { flex: none; }
   .sf-screen > .sf-dim { flex: 1; }
@@ -800,7 +799,7 @@
   .s2-drop .sf-sub:hover { background: color-mix(in srgb, currentColor 4%, transparent); }
   .s2-screen { position: relative; height: 790px; }
   .s2-screen .sf-header { z-index: 1; }
-  .s2-page { position: absolute; inset: var(--d-head) 0 0; background: url(assets/page-main-desktop.png) 0 -63px / 100% auto no-repeat; }
+  .s2-page { position: absolute; inset: var(--d-head) 0 0; }
   .s2-search { position: relative; display: flex; align-items: center; gap: 4px; }
   .s2-field { display: flex; align-items: center; gap: 6px; padding: 1em 1.2em; border-radius: 9999px; background: var(--header-field); font: 500 13px/1.2 'Pretendard', sans-serif; color: var(--header-input); }
   .s2-field .caret { background: currentColor; }
@@ -1281,13 +1280,13 @@
       <div class="sfi-utils">${iBtn(kind, 'search', 'search')}${kind === 'desktop' ? iBtn(kind, 'account') : ''}${iBtn(kind, 'bag', '', '<b class="cart-badge">2</b>')}</div>
       ${logoImg(logo)}
     </div>`;
-  // the drawer opens over the header, which keeps the look it had (under: iHeader options)
+  // the drawer opens over the header, which keeps the look it had (under: iHeader options; none in 상태별 보기, which shows no page behind)
   const iScreen = (kind, under, drawer, cls = '') => `
-    <div class="sfi-screen">${iHeader(kind, under)}<div class="sfi-dim" data-act="toggle"></div>
+    <div class="sfi-screen">${under ? iHeader(kind, under) : ''}<div class="sfi-dim" data-act="toggle"></div>
       <div class="sfi-drawer ${cls}"><div class="sfi-top">${iBtn(kind, 'close', 'toggle')}</div>${drawer}</div>
     </div>`;
   const OVER_DARK = { cls: 'overlap on-dark', logo: 'overlapDark' };
-  const iMenu = (kind, sub, under = OVER_DARK) => iScreen(kind, under, `
+  const iMenu = (kind, sub, under) => iScreen(kind, under, `
     <div class="sfi-menu">${NAV.map((t, i) => i || !hasSub ? `<div class="d1"><span>${tx('nav', t)}</span></div>`
       : `<div class="d1" data-act="${sub ? 'back' : 'sub'}"><span>${tx('nav', t)}</span><i>${ICON_11I[sub ? 'minus' : 'plus']}</i></div>${sub ? `<div class="sfi-sub">${SUB.map(x => `<div>${tx('sub', x)}</div>`).join('')}</div>` : ''}`).join('')}</div>
     <div class="sfi-util"><div>${tx('util', 'Sign in')}</div>${kind === 'desktop' ? `<div>${tx('util', 'Bag (0)')}</div>` : ''}</div>`);
@@ -1295,7 +1294,7 @@
     { img: 'search-product-1.jpg', name: 'Product Name', price: '120,000원', was: '200,000원' },
     { img: 'search-product-2.jpg', name: 'CH 03 Essence Lounge Desert Taupe', price: '180,000원' },
   ];
-  const iSearch = (kind, under = OVER_DARK) => iScreen(kind, under, `
+  const iSearch = (kind, under) => iScreen(kind, under, `
     <div class="sfi-field">${field('sf-field', false, SEARCH.query)}</div>
     <div class="sfi-label">검색 결과</div>
     ${kind === 'desktop'
