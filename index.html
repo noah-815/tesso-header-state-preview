@@ -317,9 +317,16 @@
   .color-part[data-over] .is-off .color-link { background: none; }
   .color-pop { position: fixed; z-index: 45; width: 300px; max-height: calc(100vh - var(--topbar-h) - 16px); overflow-y: auto; border: 1px solid var(--sep-16); border-radius: 10px; background: var(--bg-01); box-shadow: 0 1px 8px #414e6129, 0 2px 24px #414e6133; }
   .color-pop[hidden], .color-pop [hidden] { display: none; }
+  /* the bar on top moves the picker out of the way of what it covers */
+  .color-head { position: sticky; top: 0; z-index: 1; height: 16px; background: var(--bg-01); }
+  .color-grab { position: absolute; inset: 0; width: 100%; cursor: grab; touch-action: none; }
+  .color-grab::before { content: ''; position: absolute; left: 50%; top: 50%; width: 32px; height: 4px; margin: -2px -16px; border-radius: 2px; background: #c9cdd3; }
+  .color-grab:hover::before { background: #99a0aa; }
+  .color-pop.is-moving .color-grab { cursor: grabbing; }
+  .color-grab:focus-visible { outline: 2px solid #2f6fed; outline-offset: -2px; border-radius: 10px 10px 0 0; }
   /* 사이트 스타일 따르기 · 직접 설정하기 (Figma Builder 5518:288705): the chosen one is filled and checked */
-  .color-mode { padding: 7px; display: flex; flex-direction: column; gap: 2px; }
-  .color-mode label { position: relative; display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: 8px; font-weight: 500; cursor: pointer; }
+  .color-mode { padding: 0 7px 7px; display: flex; flex-direction: column; gap: 2px; }
+  .color-mode label { position: relative; display: flex; align-items: center; gap: 6px; padding: 12px 8px 12px 12px; border-radius: 8px; font-weight: 500; cursor: pointer; }
   .color-mode label:hover, .color-mode label:has(:checked) { background: var(--bg-02); }
   .color-mode label:has(:focus-visible) { outline: 2px solid #2f6fed; outline-offset: -2px; }
   .color-mode input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -921,7 +928,7 @@
         <section><h3>텍스트 스타일</h3><div class="text-rows" id="text-rows"></div></section>
       </div>
     </div>
-    <div class="size-reset"><button class="btn outlined sm block" type="button" id="size-reset">설정 초기화</button></div>
+    <div class="size-reset"><button class="btn outlined sm block" type="button" id="size-reset" disabled>설정 초기화</button></div>
    </div>
    <div class="design-page" data-page="text" hidden>
     <div class="sub-header">
@@ -1449,7 +1456,15 @@
     return s ? { en: headerFont(), ko: 'Pretendard', size: Math.round(styleRem(dev, t.style) * REM), weight: t.weight ?? Math.max(s[3], minWeight(dev, role)), ls: 0 } : { ...t.custom };
   }
   const preview = document.querySelector('.preview');
+  // 설정 초기화 is on only when something differs from what it goes back to, on desktop or mobile. A weight picked by hand that equals the style's own is no change
+  function syncSizeReset() {
+    const was = SIZE_DEFAULTS.layouts[headerSet];
+    document.getElementById('size-reset').disabled = ['d', 'm'].every(dev =>
+      Object.keys(was[dev]).every(k => layout[dev][k] === was[dev][k]) &&
+      Object.entries(SIZE_DEFAULTS.texts[headerSet][dev]).every(([k, o]) => text[dev][k].style === o.style && textValues(dev, k).weight === Math.max(TEXT_STYLES[o.style][3], minWeight(dev, k))));
+  }
   function applySize() {
+    syncSizeReset();
     ['d', 'm'].forEach(dev => {
       const set = (k, v) => preview.style.setProperty(`--${dev}-${k}`, v);
       let tallest = 0;
@@ -1653,7 +1668,11 @@
     });
     // the text header on desktop: Shop opens its menu on hover, as on the storefront; it closes on another item or outside the header
     let wait = 0;   // opens after a moment: opening redraws the bar, which would swallow a click made right on arrival
-    const hoverMenu = (open) => { if (st.open === open || st.search) return; st.open = open; render(); };
+    const hoverMenu = (open) => {
+      if (st.open === open || st.search) return;
+      if (!open && picking && !/^(dark|light)/.test(picking)) return;   // its colour is being edited: the mouse passing over on its way to the picker must not close it
+      st.open = open; render();
+    };
     head.addEventListener('mouseover', e => {
       if (is11I() || kind !== 'desktop') return;
       clearTimeout(wait);
@@ -2172,7 +2191,7 @@
   }
   // 보조 텍스트: what has it in this header type. Set 5 + A's mobile sub menu has the way back in it, once there is a sub menu
   function syncColorNote() {
-    const row = colorRow('second'), text = is11I() ? '로그인 · 장바구니' : is2C() || !hasSub ? '로그인' : '로그인 · 뒤로 가기';
+    const row = colorRow('second'), text = is11I() ? '로그인 · 장바구니' : is2C() || !hasSub ? '로그인' : '로그인 · 뒤로가기';
     row.querySelector('.note').textContent = text;
     row.querySelector('.color-btn').setAttribute('aria-label', `${colorFull('second')} (${text}) 색상`);
   }
@@ -2328,6 +2347,7 @@
     colorRow(k).querySelector('.color-btn').setAttribute('aria-expanded', 'true');
     colorPop.setAttribute('aria-label', `${colorFull(k)} 색상`);
     colorPop.innerHTML = `
+      <div class="color-head"><button type="button" class="color-grab" aria-label="색상 편집창 옮기기 (끌거나 방향키)"></button></div>
       <div class="color-mode">
         <label><input type="radio" name="color-mode" value="site"><span>사이트 스타일 따르기<small>사이트의 색상 테마를 변경하면 자동으로 변경돼요.</small></span><img src="assets/icon-check.svg" alt=""></label>
         <label><input type="radio" name="color-mode" value="own"><span>직접 설정하기<small>색상 테마를 변경해도 설정한 색상이 유지돼요.</small></span><img src="assets/icon-check.svg" alt=""></label>
@@ -2368,10 +2388,38 @@
       $('#color-blur').value = v.blur; $('output').textContent = v.blur; $('.range').style.setProperty('--p', (v.blur - 1) / (BLUR_MAX - 1));
       $('[data-blur="-1"]').disabled = v.blur <= 1; $('[data-blur="1"]').disabled = v.blur >= BLUR_MAX;
     }
-    const r = colorRow(picking).getBoundingClientRect(), edge = document.querySelector('.panel').getBoundingClientRect().right;
-    colorPop.style.left = Math.max(8, Math.min(edge + 8, innerWidth - colorPop.offsetWidth - 8)) + 'px';
-    colorPop.style.top = Math.max(65, Math.min(r.top - 8, innerHeight - colorPop.offsetHeight - 8)) + 'px';
+    placePicker();
   }
+  // opens beside its item, on the preview; the bar on top moves it. Moved, it stays where it was put, for the other colours too, until it closes
+  let popAt = null;
+  function placePicker() {
+    const [x, y] = popAt || [document.querySelector('.panel').getBoundingClientRect().right + 8, colorRow(picking).getBoundingClientRect().top - 8];
+    colorPop.style.left = Math.max(8, Math.min(x, innerWidth - colorPop.offsetWidth - 8)) + 'px';
+    colorPop.style.top = Math.max(65, Math.min(y, innerHeight - colorPop.offsetHeight - 8)) + 'px';
+  }
+  let grabbed = null;   // where in the picker it was taken hold of
+  const popSpot = () => { const b = colorPop.getBoundingClientRect(); return [b.left, b.top]; };
+  colorPop.addEventListener('pointerdown', e => {
+    if (e.button || !e.target.matches('.color-grab')) return;
+    const [x, y] = popSpot(); grabbed = [e.clientX - x, e.clientY - y];
+    e.target.setPointerCapture(e.pointerId); colorPop.classList.add('is-moving');
+  });
+  // without this the browser may start dragging the preview image under the picker, which cancels the move
+  colorPop.addEventListener('mousedown', e => { if (e.target.matches('.color-grab')) e.preventDefault(); });
+  ['pointermove', 'pointerup'].forEach(t => colorPop.addEventListener(t, e => {   // a quick drag can end without a last move
+    if (grabbed) { popAt = [e.clientX - grabbed[0], e.clientY - grabbed[1]]; placePicker(); }
+  }));
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => colorPop.addEventListener(t, () => {
+    if (!grabbed) return;
+    grabbed = null; colorPop.classList.remove('is-moving');
+    if (popAt && picking) popAt = popSpot();
+  }));
+  colorPop.addEventListener('keydown', e => {
+    const by = e.target.matches('.color-grab') && { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    const [x, y] = popSpot(); popAt = [x + by[0], y + by[1]]; placePicker(); popAt = popSpot();
+  });
   function editColor(change) {
     const { own } = colors[picking];
     if (change.hex && !own.a) own.a = 100;   // a fully transparent colour would stay invisible
@@ -2382,7 +2430,7 @@
     linkTip.hidden = true;
     if (!picking) return;
     colorRow(picking).querySelector('.color-btn').setAttribute('aria-expanded', 'false');
-    colorPop.hidden = true; picking = null;
+    colorPop.hidden = true; picking = null; popAt = null;
     syncColorUse(); drawMarks();
   }
   function pickSv(e) {
@@ -2453,7 +2501,7 @@
   colorBox.addEventListener('mouseleave', () => showLinkTip(null));
   colorBox.addEventListener('focusin', e => showLinkTip(e.target.matches(':focus-visible') ? e.target.closest('.is-off') || e.target.closest('.color-link') : null));
   colorBox.addEventListener('focusout', () => showLinkTip(null));
-  colorBox.addEventListener('scroll', () => { showLinkTip(null); if (picking) syncPicker(); });
+  colorBox.addEventListener('scroll', () => { showLinkTip(null); if (picking) placePicker(); });
   linkAll.setAttribute('aria-describedby', 'link-tip');
   linkAll.addEventListener('mouseenter', () => { if (!linkAll.disabled) showLinkTip(linkAll); });
   linkAll.addEventListener('focus', () => { if (linkAll.matches(':focus-visible')) showLinkTip(linkAll); });
