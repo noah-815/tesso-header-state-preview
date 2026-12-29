@@ -1508,7 +1508,43 @@
     inBtn.disabled = z >= MAX - 1e-6;
     fitBtn.setAttribute('aria-pressed', String(fitMode));
   }
-  function setZoom(z, anchor) { fitMode = false; apply(z, anchor); }
+  // The buttons, the value and the keys zoom on the item last edited; the wheel and pinch zoom on the cursor (anchor).
+  // edited: { k: a MARKS or slider key, dev: 'd' | 'm', none for a colour, which both have }. moved: the canvas was scrolled by hand since
+  let edited = null, moved = false;
+  const setEdited = (k, dev = '') => { edited = { k, dev }; moved = false; };
+  ['wheel', 'pointerdown'].forEach(t => canvas.addEventListener(t, () => { moved = true; }, { passive: true }));
+  const SLIDE_PARTS = { logo: '.sf-logo', head: '.sf-header, .sfm-header, .sfm-open-header', gap: '.sf-item', icon: '.sfi-btn', iconGap: '.sfi-btn' };
+  // the edited item in one screen, everything it is in taken together, in px on the screen
+  function editedBox(frame) {
+    const { k } = edited, parts = SLIDE_PARTS[k] ? frame.querySelectorAll(SLIDE_PARTS[k]) : MARKS[k]?.(frame) || [];
+    const all = [...parts].map(n => seenBox(n, k, true)).filter(Boolean);
+    return all.length ? { l: Math.min(...all.map(b => b.l)), t: Math.min(...all.map(b => b.t)), r: Math.max(...all.map(b => b.r)), b: Math.max(...all.map(b => b.b)) } : null;
+  }
+  // what the canvas shows, right of the sticky labels and above the zoom bar
+  const clearArea = () => { const c = canvas.getBoundingClientRect(); return { l: c.left + PAD + LABEL_W, t: c.top, r: c.left + canvas.clientWidth, b: c.top + canvas.clientHeight }; };
+  // the screen to zoom on: of the ones in view with the item, the nearest to the middle. With none in view, the first,
+  // unless the canvas was scrolled away from it by hand
+  function editedFrame() {
+    if (!edited) return null;
+    const v = clearArea(), mid = (v.t + v.b) / 2;
+    const all = [...canvas.querySelectorAll({ d: '.frame.desktop', m: '.frame.mobile' }[edited.dev] || '.frame')]
+      .map(frame => ({ frame, box: editedBox(frame) })).filter(x => x.box);
+    const seen = all.filter(({ box }) => box.r > v.l && box.l < v.r && box.b > v.t && box.t < v.b);
+    const off = ({ box }) => Math.round(Math.abs((box.t + box.b) / 2 - mid));
+    if (seen.length) return { ...seen.reduce((a, b) => off(b) < off(a) ? b : a), seen: true };
+    return moved ? null : all[0] || null;
+  }
+  function setZoom(z, anchor) {
+    const on = anchor ? null : editedFrame();
+    fitMode = false; apply(z, anchor);
+    if (!on) return;
+    // it stays where it was, moved only as far as it takes to show whole. Too large for that, its start shows
+    const v = clearArea(), b = editedBox(on.frame), EDGE = 24, FOOT = 72;   // FOOT: the zoom bar
+    const place = (was, size, from, to) => size > to - from ? from : Math.min(to - size, Math.max(from, was - size / 2));
+    const x = place((on.box.l + on.box.r) / 2, b.r - b.l, v.l + EDGE, v.r - EDGE);
+    const y = place(on.seen ? (on.box.t + on.box.b) / 2 : (v.t + v.b) / 2, b.b - b.t, v.t + EDGE, v.b - FOOT);
+    canvas.scrollLeft += b.l - x; canvas.scrollTop += b.t - y;
+  }
   function fit() { fitMode = true; apply(fitZoom(), null); canvas.scrollLeft = 0; }
   function step(dir) {
     const next = dir > 0 ? STEPS.find(s => s > zoom + 0.005) : [...STEPS].reverse().find(s => s < zoom - 0.005);
@@ -1760,7 +1796,7 @@
     if (!hold) hlTimer = setTimeout(hideHighlight, key.startsWith('tx-') ? HL_HOLD_TEXT : HL_HOLD);
   }
   // 텍스트 스타일: marked while a dropdown is open, then goes shortly (HL_HOLD_TEXT) after it closes, after the last change or after its item was opened
-  const highlightText = (hold = false) => highlightSize('tx-' + textRole, hold);
+  const highlightText = (hold = false) => { setEdited('tx-' + textRole, sizeDev); highlightSize('tx-' + textRole, hold); };
   const releaseText = () => { if (preview.dataset.hl?.includes('-tx-')) { clearTimeout(hlTimer); hlTimer = setTimeout(hideHighlight, HL_HOLD_TEXT); } };
   // hovering a text item marks its words, only where they show right now: the preview itself never moves. Not while a dropdown is
   // open or a slider is held, which mark what they change
@@ -1794,7 +1830,7 @@
   const setLayout = (item, v) => {
     const k = item.dataset.key, o = LAYOUT[sizeDev][k];
     layout[sizeDev][k] = Math.min(o.max, Math.max(o.min, v));
-    syncSlide(item); changed(); highlightSize(k);
+    syncSlide(item); changed(); highlightSize(k); setEdited(k, sizeDev);
   };
   slideGroup.addEventListener('input', e => setLayout(e.target.closest('.slide-item'), +e.target.value));
   slideGroup.addEventListener('click', e => {
@@ -2259,7 +2295,7 @@
   }
   function openColor(k) {
     if (picking) colorRow(picking).querySelector('.color-btn').setAttribute('aria-expanded', 'false');
-    picking = k; paletteOpen = false; hsv = { h: 0, s: 0, v: 0 }; readHsv(colorOf(k).hex);
+    setEdited(k); picking = k; paletteOpen = false; hsv = { h: 0, s: 0, v: 0 }; readHsv(colorOf(k).hex);
     colorRow(k).querySelector('.color-btn').setAttribute('aria-expanded', 'true');
     colorPop.setAttribute('aria-label', `${colorFull(k)} 색상`);
     colorPop.innerHTML = `
