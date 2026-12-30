@@ -966,10 +966,11 @@
   .panel-closed .panel-width { opacity: .35; }
   .panel-closed .panel-width input { cursor: default; }
   /* opens and closes the left panel. On its edge, in the margin of the preview */
-  .panel-toggle { position: fixed; z-index: 21; left: var(--panel-w); top: calc(50% + var(--topbar-h) / 2); transform: translateY(-50%); width: 20px; height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--sep-10); border-left: 0; border-radius: 0 8px 8px 0; background: var(--bg-01); }
-  .panel-toggle::before { content: ''; position: absolute; inset: -8px -4px -8px 0; }
-  .panel-toggle:hover { background: var(--bg-02); }
-  .panel-toggle img { flex: none; transform: rotate(180deg); }
+  .panel-toggle { position: fixed; z-index: 21; left: var(--panel-w); top: calc(50% + var(--topbar-h) / 2); transform: translateY(-50%); width: 20px; height: 88px; display: flex; align-items: center; justify-content: center; border-radius: 0 10px 10px 0; }
+  .panel-toggle::before { content: ''; position: absolute; inset: 0 -4px 0 0; }
+  .panel-toggle::after { content: ''; position: absolute; inset: 0; background: var(--bg-01); clip-path: path('M0 0C0 17 18 16 18 34V54C18 72 0 71 0 88Z'); }   /* swells out of the panel's edge, with no corners */
+  .panel-toggle img { position: relative; z-index: 1; flex: none; margin-right: 3px; opacity: .7; transform: rotate(180deg); }
+  .panel-toggle:hover img { opacity: 1; filter: brightness(0); }
   .panel-closed .panel-toggle img { transform: none; }
   .panel-closed { --panel-w: 0px; }
   .panel-closed .panel { transform: translateX(-100%); visibility: hidden; }
