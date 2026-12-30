@@ -32,7 +32,8 @@
     --gray-800: #667080;
     --negative: #e5261c;
     --shadow-01: 0 4px 10px #414e6114;
-    --panel-w: 400px;
+    --panel-size: 480px;            /* how wide the left panel is */
+    --panel-w: var(--panel-size);   /* the room it takes: none while it is closed */
     --topbar-h: 57px;
     /* storefront header tokens */
     --header-bg: #fff;
@@ -89,7 +90,7 @@
   :focus-visible { outline: 2px solid #2f6fed; outline-offset: 2px; }
 
   .panel {
-    position: fixed; left: 0; top: var(--topbar-h); bottom: 0; width: var(--panel-w); z-index: 20;
+    position: fixed; left: 0; top: var(--topbar-h); bottom: 0; width: var(--panel-size); z-index: 20;
     display: flex; flex-direction: column;
     background: var(--bg-01);
   }
@@ -962,6 +963,19 @@
   .panel-width label:focus-within { border-color: var(--border-activated); }
   .panel-width label input { width: 28px; padding: 0; border: 0; outline: 0; background: none; font: inherit; font-weight: 500; color: var(--text-primary); text-align: right; margin-right: 2px; appearance: textfield; -moz-appearance: textfield; }
   .panel-width label input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .panel-closed .panel-width { opacity: .35; }
+  .panel-closed .panel-width input { cursor: default; }
+  /* opens and closes the left panel. On its edge, in the margin of the preview */
+  .panel-toggle { position: fixed; z-index: 21; left: var(--panel-w); top: calc(50% + var(--topbar-h) / 2); transform: translateY(-50%); width: 20px; height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--sep-10); border-left: 0; border-radius: 0 8px 8px 0; background: var(--bg-01); }
+  .panel-toggle::before { content: ''; position: absolute; inset: -8px -4px -8px 0; }
+  .panel-toggle:hover { background: var(--bg-02); }
+  .panel-toggle img { flex: none; transform: rotate(180deg); }
+  .panel-closed .panel-toggle img { transform: none; }
+  .panel-closed { --panel-w: 0px; }
+  .panel-closed .panel { transform: translateX(-100%); visibility: hidden; }
+  .panel-moving :is(.panel, .preview, .panel-toggle) { transition: transform .2s ease-out, left .2s ease-out, visibility .2s; }
+  .panel-moving .panel-toggle { transition-property: left; }
+  @media (prefers-reduced-motion: reduce) { .panel-moving :is(.panel, .preview, .panel-toggle) { transition: none; } }
   body:not(:has([data-panel="menu"]:not([hidden]))) .menu-plan, .menu-list[hidden], .menu-tree[hidden] { display: none; }
   .menu-tree { position: relative; scroll-padding: 24px 0; flex: 1; min-height: 0; overflow-y: auto; padding: 24px 20px; display: flex; flex-direction: column; gap: 6px; }
   .menu-tree:has(.tree-hint) { padding-top: 20px; }
@@ -1036,8 +1050,8 @@
   </div>
   <div class="panel-width" role="group" aria-label="패널 너비">
     <span>패널 너비</span>
-    <div class="slider"><div class="range"><input type="range" id="panel-w-range" min="320" max="600" step="10" value="400" aria-label="패널 너비 조절"></div></div>
-    <label><input type="number" id="panel-w-num" min="320" max="600" step="10" value="400" aria-label="패널 너비 입력">px</label>
+    <div class="slider"><div class="range"><input type="range" id="panel-w-range" min="320" max="600" step="10" value="480" aria-label="패널 너비 조절"></div></div>
+    <label><input type="number" id="panel-w-num" min="320" max="600" step="10" value="480" aria-label="패널 너비 입력">px</label>
   </div>
   <div class="btns">
     <button class="btn outlined" type="button">닫기</button>
@@ -1045,7 +1059,8 @@
   </div>
 </header>
 
-<aside class="panel" aria-label="헤더 설정">
+<button type="button" class="panel-toggle" id="panel-toggle" aria-controls="panel" aria-expanded="true" aria-label="패널 닫기" title="패널 닫기"><img src="assets/menu/chevron-right.svg" width="20" height="20" alt=""></button>
+<aside class="panel" id="panel" aria-label="헤더 설정">
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="false" data-tab="menu" type="button">메뉴</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="logo" type="button">로고</button>
@@ -3401,18 +3416,31 @@
   const widthRange = document.getElementById('panel-w-range'), widthNum = document.getElementById('panel-w-num');
   function setPanelWidth(w) {
     closeMenuPops(); hideTip();   // they are placed next to what opened them
-    document.documentElement.style.setProperty('--panel-w', w + 'px');
+    document.documentElement.style.setProperty('--panel-size', w + 'px');
     widthRange.value = w;
     widthRange.parentElement.style.setProperty('--p', (widthRange.value - widthRange.min) / (widthRange.max - widthRange.min));
   }
   widthRange.addEventListener('input', () => { widthNum.value = widthRange.value; setPanelWidth(+widthRange.value); });
   widthNum.addEventListener('input', () => { if (+widthNum.value >= widthNum.min && +widthNum.value <= widthNum.max) setPanelWidth(+widthNum.value); });
   widthNum.addEventListener('change', () => {   // out of range: the nearest that is allowed. Empty: what it was
-    const now = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--panel-w'));
+    const now = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--panel-size'));
     widthNum.value = widthNum.value ? Math.round(Math.min(widthNum.max, Math.max(widthNum.min, widthNum.value))) : now;
     setPanelWidth(+widthNum.value);
   });
   setPanelWidth(+widthRange.value);
+
+  /* ── 패널 열고 닫기 ── */
+  const panelToggle = document.getElementById('panel-toggle');
+  let panelMoving = 0;
+  panelToggle.addEventListener('click', () => {
+    closeMenuPops(); hideTip();
+    document.body.classList.add('panel-moving');   // only now: dragging the width slider must not lag behind
+    const closed = document.body.classList.toggle('panel-closed'), label = closed ? '패널 열기' : '패널 닫기';
+    panelToggle.setAttribute('aria-expanded', String(!closed));
+    panelToggle.setAttribute('aria-label', label); panelToggle.title = label;
+    widthRange.disabled = widthNum.disabled = closed;
+    clearTimeout(panelMoving); panelMoving = setTimeout(() => document.body.classList.remove('panel-moving'), 250);
+  });
 
   fit();
 })();
